@@ -24,3 +24,11 @@
 ## 作业浏览器子检查（2026-12-04）
 
 同一个 `sh scripts/integration.sh` 与 B02 场景，`9ac9e74` 在普通 HTTP 保存草稿失败，`bf56689` 通过并生成作业截图。细节在 [review-01.md](review-01.md)。本轮 Go 公告源不可达仍使全套本地门禁非零，GitHub 的本轮 CI 红绿尚待补录。
+
+## Go 标准库（2026-12-04）
+
+首轮基线 `c12222c71e5c0873b53c95a74258cee5b75e8a44` 运行 `sh scripts/integration.sh`。21 项通过，C07 非零。公告源已应答，扫描明确报告 Go 1.27.3 命中 [GO-2026-6859](https://pkg.go.dev/vuln/GO-2026-6859)。该次原始 JSON SHA-256 为 `6368daf71334f24ac496ebeb8d8458476fd0c36c47128547ee13111f9fb95d04`。
+
+处置提交 `596855d` 统一更新到 Go 1.27.4，并固定官方镜像摘要。判据仍是相同的 C07 可达性扫描无漏洞，不把公告源网络故障算成通过。
+
+在 `596855d` 冻结源码上，用同一 govulncheck 版本、官方公告源与 Go 1.27.4 运行 `govulncheck -show verbose ./...`，实测无漏洞。随后 `make check` 的安全检查阶段也通过 Go 和 npm 审计。完整 Docker 汇总单独记录。
