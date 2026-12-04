@@ -154,7 +154,19 @@ func (p *Platform) serve(w http.ResponseWriter, r *http.Request, id string) bool
 			audited = e == nil && r.Method != http.MethodGet && !hint
 			if hint && assignmentResourceID.MatchString(parts[2]) {
 				event.ObjectType, event.ObjectID = "submission", parts[2]
-				event.Usage = map[string]any{"model": p.CorrectionHints.Name, "prompt_version": service.CorrectionHintVersion, "total_tokens": "unknown"}
+				usage := map[string]any{"model": p.CorrectionHints.Name, "prompt_version": service.CorrectionHintVersion, "total_tokens": "unknown"}
+				if result, ok := data.(service.CorrectionHint); ok && result.Usage != nil {
+					usage["prompt_tokens"] = result.Usage.Input
+					usage["completion_tokens"] = result.Usage.Output
+					usage["total_tokens"] = result.Usage.Total
+					if result.Usage.CacheHit != nil {
+						usage["prompt_cache_hit_tokens"] = *result.Usage.CacheHit
+					}
+					if result.Usage.CacheMiss != nil {
+						usage["prompt_cache_miss_tokens"] = *result.Usage.CacheMiss
+					}
+				}
+				event.Usage = usage
 			}
 		} else if ai {
 			data, e, audited, responseStatus = p.ai(w, r, u, event)

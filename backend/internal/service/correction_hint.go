@@ -21,16 +21,19 @@ type CorrectionHints struct {
 		Submission(context.Context, domain.Identity, string) (domain.SubmissionDetail, error)
 	}
 	Sources domain.RetrievalStore
-	Model   domain.ChatModel
+	Model   interface {
+		StreamWithUsage(context.Context, []domain.ChatMessage, func(string) error) (*domain.ChatUsage, error)
+	}
 	Name    string
 	Fixture bool
 }
 
 type CorrectionHint struct {
-	Status  string        `json:"status"`
-	Hint    string        `json:"hint,omitempty"`
-	Source  *domain.Chunk `json:"source,omitempty"`
-	Fixture bool          `json:"fixture"`
+	Status  string            `json:"status"`
+	Hint    string            `json:"hint,omitempty"`
+	Source  *domain.Chunk     `json:"source,omitempty"`
+	Fixture bool              `json:"fixture"`
+	Usage   *domain.ChatUsage `json:"-"`
 }
 
 func (s CorrectionHints) Generate(ctx context.Context, u domain.Identity, id string, number int) (CorrectionHint, error) {
@@ -87,7 +90,7 @@ func (s CorrectionHints) Generate(ctx context.Context, u domain.Identity, id str
 		return out, err
 	}
 	var hint strings.Builder
-	err = s.Model.Stream(ctx, []domain.ChatMessage{
+	usage, err := s.Model.StreamWithUsage(ctx, []domain.ChatMessage{
 		{Role: "system", Content: correctionHintPrompt},
 		{Role: "user", Content: string(payload)},
 	}, func(delta string) error {
@@ -97,11 +100,12 @@ func (s CorrectionHints) Generate(ctx context.Context, u domain.Identity, id str
 		hint.WriteString(delta)
 		return nil
 	})
+	out.Usage = usage
 	result := strings.TrimSpace(hint.String())
 	if err != nil || result == "" || utf8.RuneCountInString(result) > 400 {
 		return out, errors.New("correction hint model unavailable")
 	}
-	return CorrectionHint{Status: "ready", Hint: result, Source: source, Fixture: s.Fixture}, nil
+	return CorrectionHint{Status: "ready", Hint: result, Source: source, Fixture: s.Fixture, Usage: usage}, nil
 }
 
 func (s CorrectionHints) source(ctx context.Context, u domain.Identity, id, question string) (*domain.Chunk, error) {

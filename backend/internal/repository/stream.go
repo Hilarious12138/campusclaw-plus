@@ -6,9 +6,11 @@ import (
 	"errors"
 	"io"
 	"strings"
+
+	"campusclaw-plus/internal/domain"
 )
 
-func parseModelStream(input io.Reader, emit func(string) error) error {
+func parseModelStream(input io.Reader, emit func(string) error, observeUsage func(domain.ChatUsage)) error {
 	scanner := bufio.NewScanner(input)
 	scanner.Buffer(make([]byte, 4096), 1<<20)
 	data := []string{}
@@ -31,10 +33,14 @@ func parseModelStream(input io.Reader, emit func(string) error) error {
 				} `json:"delta"`
 				Finish *string `json:"finish_reason"`
 			} `json:"choices"`
-			Error json.RawMessage `json:"error"`
+			Error json.RawMessage   `json:"error"`
+			Usage *domain.ChatUsage `json:"usage"`
 		}
 		if json.Unmarshal([]byte(raw), &frame) != nil || len(frame.Error) > 0 {
 			return errors.New("invalid stream")
+		}
+		if observeUsage != nil && frame.Usage != nil && frame.Usage.Total > 0 {
+			observeUsage(*frame.Usage)
 		}
 		for _, choice := range frame.Choices {
 			if choice.Delta.Content != "" {
