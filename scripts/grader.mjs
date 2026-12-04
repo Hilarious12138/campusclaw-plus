@@ -59,7 +59,8 @@ if(phase==='checks'){
  for(const [p,ids] of Object.entries(expected)){let found=[];try{found=JSON.parse(fs.readFileSync(path.join(dir,p+'.json'),'utf8'));}catch{}if(!Array.isArray(found))found=[];all.push(...found);for(const id of ids)if(!found.some(r=>r.id===id))all.push({id,name:p+'阶段未完成',status:'blocked',criterion:'必测项必须执行，不得缺记录',elapsed_ms:0,detail:'前置构建/部署或该阶段失败，请查看infra.log和runner.log'});}
  if(process.env.HOST_FAILURE==='1'&&!all.some(r=>r.status!=='passed'))all.push({id:'INFRA',name:'宿主编排或清理失败',status:'failed',criterion:'部署及隔离清理均必须成功',elapsed_ms:0,detail:'阶段：'+(process.env.HOST_FAILURE_REASON||'unknown')+'；请查看infra.log'});
  const failure=all.some(r=>r.status!=='passed');let sha='unavailable';try{sha=cmd('git',['rev-parse','HEAD']).trim();}catch{}
- let dirty=true;try{dirty=cmd('git',['status','--porcelain']).trim()!=='';}catch{}
+ // The grader build excludes all report artifacts, including tracked summaries.
+ let dirty=true;try{dirty=cmd('git',['status','--porcelain','--','.',':(exclude)reports']).trim()!=='';}catch{}
  const report={source_dirty:dirty,project:'CampusClaw Plus',created_at:new Date().toISOString(),source_commit:sha,environment:{os:process.platform,arch:process.arch,node:process.version,browser:'Linux Chromium in Docker'},scope:'Platform foundation, class-scoped business/security, async, manual assignment feedback and mistake book; embedding/chat use fixtures',status:failure?'failed':'passed',counts:{passed:all.filter(r=>r.status==='passed').length,failed:all.filter(r=>r.status==='failed').length,blocked:all.filter(r=>r.status==='blocked').length},checks:all,not_applicable:['真实外部模型/嵌入未配置验证，测试使用明确fixture；AI 批阅及模型评分安全实验待完成','独立人类同伴评审，不能由自动报告替代']};
  fs.writeFileSync(path.join(dir,'report.json'),redact(JSON.stringify(report,null,2)));
  const e=v=>redact(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
