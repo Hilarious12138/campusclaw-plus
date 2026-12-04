@@ -20,3 +20,7 @@
 ```
 
 真实依赖红绿与人工扫描fixture是两类证据，不混用；真实依赖日志哈希见docs/verification/security-fix-history.json。
+
+## 作业浏览器子检查（2026-12-04）
+
+同一个 `sh scripts/integration.sh` 与 B02 场景，`9ac9e74` 在普通 HTTP 保存草稿失败，`bf56689` 通过并生成作业截图。细节在 [review-01.md](review-01.md)。本轮 Go 公告源不可达仍使全套本地门禁非零，GitHub 的本轮 CI 红绿尚待补录。

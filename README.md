@@ -8,7 +8,7 @@
 
 多应用、提示词、Skill、MCP与流式会话已有配置和适配代码。真实AI API接入暂缓；AI_ENABLED=false时无需填写AI地址或密钥，可使用材料与关键字检索。自动验收明确使用模型/嵌入测试替身，不能据此宣称真实模型效果或提示词安全已验证。
 
-作业评分、学情、生产备份恢复与独立人类交叉评审仍未完成，见[项目规划](docs/roadmap.md)和[验收映射](docs/verification/secure-platform-scenarios.md)。
+作业支持本班发布、文本作答、教师逐题批阅、学生订正与个人错题本。教师可以关联本班讲义切片，并确认学生的订正。真实 AI 批阅、学情、生产备份恢复与独立人类交叉评审待完成，见[项目规划](docs/roadmap.md)和[验收映射](docs/verification/secure-platform-scenarios.md)。
 
 ## 部署与验收
 
@@ -48,3 +48,5 @@ sh scripts/grade.sh
 安全检查入口：`make check-security`。秘密扫描或漏洞失败、公告不可达最终重试失败均阻断；原始结果与前后对照保存在`reports/`。
 
 最近机制验收：受验代码`717c14c5`，22项通过（模型/嵌入为测试替身）。[验收摘要](docs/verification/secure-platform-result.json)与[安全基线](reports/security-baseline.md)列出范围；真实AI实验、独立人类评审和异机复验尚未完成，变更继续开放。
+
+作业功能的运行结果、用例与限制见[作业与错题本复验](docs/verification/assignment-feedback.md)。
