@@ -23,6 +23,8 @@ export async function checkAssignmentBrowser(browser, base, dir) {
   try {
     await press(teacher,'班级作业');
     await press(teacher,'新建作业');
+    // The Docker grader uses an ordinary HTTP hostname, unlike browser localhost.
+    if (new URL(base).hostname==='web') assert.equal(await teacher.evaluate(()=>window.isSecureContext),false);
     await teacher.getByLabel('作业名称',{exact:true}).fill(title);
     const browserTime = await teacher.evaluate(()=>{
       const date = new Date(Date.now()+7200_000);
@@ -77,6 +79,12 @@ export async function checkAssignmentBrowser(browser, base, dir) {
     await student.setViewportSize({width:320,height:850});
     assert.equal(await student.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
     return screenshots;
+  } catch (err) {
+    await Promise.allSettled([
+      teacher.screenshot({path:dir+'/assignment-teacher-failure.png',fullPage:true}),
+      student.screenshot({path:dir+'/assignment-student-failure.png',fullPage:true}),
+    ]);
+    throw err;
   } finally {
     await Promise.all([teacher.close(),student.close()]);
   }

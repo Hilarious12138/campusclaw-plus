@@ -1,5 +1,9 @@
 """Replay S01–S05 on isolated MySQL and the real Go API."""
+import json
+import os
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from time import perf_counter
 from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
@@ -42,8 +46,14 @@ def run(api):
     api.request('POST', submits, answers, token=teacher, status=403)
     api.request('POST', submits, answers, token=other_student, status=404)
     api.request('POST', submits, {'answers': ['漏答']}, token=student, status=400)
+    def replay(_):
+        started = perf_counter()
+        result = api.request('POST', submits, answers, token=student)['data']['id']
+        return result, round((perf_counter()-started)*1000, 2)
+
     with ThreadPoolExecutor(max_workers=20) as pool:
-        ids = list(pool.map(lambda _: api.request('POST', submits, answers, token=student)['data']['id'], range(20)))
+        samples = list(pool.map(replay, range(20)))
+    ids = [value for value, _ in samples]
     sid = ids[0]
     assert len(set(ids)) == 1
     sql_scope = f"assignment_id='{aid}'"
@@ -125,3 +135,12 @@ def run(api):
     reviewed = api.request('GET', detail, token=student)['data']
     assert reviewed['feedback'][0]['score'] == 50 and reviewed['feedback'][0]['confirmed_at']
     assert reviewed['answers'] == answers['answers']
+
+    output = Path(os.environ.get('APITEST_REPORT_DIR', Path(__file__).resolve().parents[4]/'reports/api'))
+    output.mkdir(parents=True, exist_ok=True)
+    times = sorted(elapsed for _,elapsed in samples)
+    evidence = {'status': 'passed', 'workers': 20, 'requests': 20, 'distinct_submission_ids': 1,
+                'submission_rows': 1, 'p95_ms': times[18], 'samples_ms': times,
+                'review_rolled_back_when_audit_unavailable': True, 'same_class_peer_denied': True,
+                'cross_class_denied': True, 'distinct_mistakes_after_retry': 1}
+    (output/'assignment-evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
