@@ -5,6 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from time import perf_counter
 from datetime import datetime, timedelta, timezone
+from urllib.request import urlopen
 from uuid import uuid4
 
 
@@ -118,6 +119,7 @@ def run(api):
     assert api.request('GET','/api/retrieval/chunks/'+entry['chunk_id'],token=student)['data']['material_title'] == a_title
 
     question = detail+'/questions/1'
+    hint_evidence = verify_hint(api, teacher, student, other_student, question, chunk, payload)
     api.request('POST', question+'/confirm', token=teacher, status=409)
     api.request('POST', question+'/confirm', token=student, status=403)
     correction = {'answer':'2x+6=10，所以 x=2。'}
@@ -132,6 +134,9 @@ def run(api):
     rows = api.request('GET', mistakes+filters+'&status=confirmed', token=student)['data']['items']
     assert len(rows) == 1 and rows[0]['correction'] == correction['answer'] and rows[0]['answer'] == answers['answers'][0]
     assert api.request('GET', mistakes+filters+'&reason=unmatched', token=student)['data']['items'] == []
+    final_calls = fixture_metrics()['chatCalls']
+    api.request('POST', question+'/hint', token=student, status=409)
+    assert fixture_metrics()['chatCalls'] == final_calls
     reviewed = api.request('GET', detail, token=student)['data']
     assert reviewed['feedback'][0]['score'] == 50 and reviewed['feedback'][0]['confirmed_at']
     assert reviewed['answers'] == answers['answers']
@@ -142,5 +147,57 @@ def run(api):
     evidence = {'status': 'passed', 'workers': 20, 'requests': 20, 'distinct_submission_ids': 1,
                 'submission_rows': 1, 'p95_ms': times[18], 'samples_ms': times,
                 'review_rolled_back_when_audit_unavailable': True, 'same_class_peer_denied': True,
-                'cross_class_denied': True, 'distinct_mistakes_after_retry': 1}
+                'cross_class_denied': True, 'distinct_mistakes_after_retry': 1, 'hint': hint_evidence}
     (output/'assignment-evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+
+def fixture_metrics():
+    fixture = os.environ.get('FIXTURE_URL', 'http://127.0.0.1:3012')
+    with urlopen(fixture+'/metrics', timeout=5) as response:
+        return json.load(response)
+
+
+def verify_hint(api, teacher, student, other_student, question, chunk, original):
+    path = question+'/hint'
+    before = fixture_metrics()
+    api.request('POST', path, status=401)
+    api.request('POST', path, token=teacher, status=403)
+    api.request('POST', path, token=other_student, status=404)
+    api.request('POST', path, {'class_id': 'b'}, token=student, status=400)
+    assert fixture_metrics()['chatCalls'] == before['chatCalls']
+
+    result = api.request('POST', path, token=student)['data']
+    assert result['status'] == 'ready' and result['fixture'] and result['source']['chunk_id'] == chunk
+    assert '检查括号里的每一项' in result['hint']
+    observed = fixture_metrics()
+    assert observed['chatCalls']-before['chatCalls'] == 1 and observed['calls'] == before['calls']
+    sent = observed['lastChat']
+    assert sent['max_tokens'] == 200 and sent['temperature'] == 0
+    assert set(sent) == {'model', 'messages', 'stream', 'temperature', 'max_tokens'}
+    assert [m['role'] for m in sent['messages']] == ['system','user']
+    fields = json.loads(sent['messages'][1]['content'])
+    assert set(fields) == {'question','answer','reason','evidence'}
+    assert fields['question'] == original['questions'][0]['prompt'] and fields['answer'] == '2x+3=10'
+    assert fields['reason'] == '去括号漏乘' and fields['evidence'] == result['source']['excerpt']
+
+    no_source = {**original, 'id': uuid4().hex,
+                 'questions':[{'prompt':'vjkqynwptkqm','rubric':'独立无资料样本'}]}
+    empty = '/api/assignments/'+no_source['id']
+    api.request('POST','/api/assignments',no_source,token=teacher)
+    api.request('POST',empty+'/publish',token=teacher)
+    submitted = api.request('POST',empty+'/submissions',{'answers':['没有关联材料']},token=student)['data']['id']
+    details = '/api/submissions/'+submitted
+    api.request('POST',details+'/review',{'marks':[{'score':20,'comment':'回看题目','needs_correction':True,'reason':'需要订正'}]},token=teacher)
+    assert api.request('POST',details+'/questions/1/hint',token=student)['data']['status'] == 'no_evidence'
+    assert fixture_metrics()['chatCalls'] == observed['chatCalls']
+
+    try:
+        for i,mode in enumerate(['hint-fail','hint-malformed'],1):
+            api.fixture(mode)
+            api.request('POST',path,token=student,status=503)
+            assert fixture_metrics()['chatCalls'] == observed['chatCalls']+i
+    finally:
+        api.fixture()
+    assert fixture_metrics()['calls'] == before['calls']
+    return {'normal_model_calls':1,'embedding_calls':0,'max_tokens':200,
+            'denied_model_calls':0,'no_evidence_model_calls':0,
+            'upstream_rate_limit':'503, no retry','malformed_stream':'503, no retry'}

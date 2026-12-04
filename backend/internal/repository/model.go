@@ -12,13 +12,20 @@ import (
 	"time"
 )
 
-type ChatModel struct{ BaseURL, APIKey, Model string }
+type ChatModel struct {
+	BaseURL, APIKey, Model string
+	MaxTokens              int
+}
 
 func (m ChatModel) Stream(ctx context.Context, messages []domain.ChatMessage, emit func(string) error) error {
 	if !validBase(m.BaseURL) || m.APIKey == "" || m.Model == "" {
 		return errors.New("model configuration unavailable")
 	}
-	raw, _ := json.Marshal(map[string]any{"model": m.Model, "messages": messages, "stream": true, "temperature": 0, "max_tokens": 700})
+	maxTokens := m.MaxTokens
+	if maxTokens <= 0 {
+		maxTokens = 700
+	}
+	raw, _ := json.Marshal(map[string]any{"model": m.Model, "messages": messages, "stream": true, "temperature": 0, "max_tokens": maxTokens})
 	r, e := http.NewRequestWithContext(ctx, "POST", strings.TrimRight(m.BaseURL, "/")+"/chat/completions", bytes.NewReader(raw))
 	if e != nil {
 		return e

@@ -49,6 +49,7 @@ add('/api/submissions/{id}','GET','原答案与已发布反馈详情')
 add('/api/submissions/{id}/review','POST','教师逐题发布反馈',obj({'marks':{'type':'array','items':mark,'minItems':1,'maxItems':10}},['marks']))
 add('/api/submissions/{id}/questions/{number}/correction','POST','学生提交本人订正',obj({'answer':S},['answer']))
 add('/api/submissions/{id}/questions/{number}/confirm','POST','本班教师确认订正')
+add('/api/submissions/{id}/questions/{number}/hint','POST','学生为本人待订正题生成一次带讲义依据的提示，无请求体')
 add('/api/mistakes','GET','学生本人错题本与待订正数',params=paging+[{'name':k,'in':'query','schema':v} for k,v in [('assignment_id',S),('reason',S),('status',{'type':'string','enum':['pending','submitted','confirmed']})]])
 paths['/api/materials']['post']['responses']['409']['description']='IDEMPOTENCY_CONFLICT'
 paths['/api/materials']['post']['responses']['429']['description']='TASK_CAPACITY_EXCEEDED'

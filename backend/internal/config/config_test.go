@@ -59,3 +59,21 @@ func TestAIDisabledDoesNotRequireProviderConfiguration(t *testing.T) {
 		t.Fatal(e)
 	}
 }
+
+func TestCorrectionHintWithChatOnly(t *testing.T) {
+	m := valid()
+	m["AI_ENABLED"] = "false"
+	m["CORRECTION_HINT_ENABLED"] = "true"
+	for _, key := range []string{"EMBEDDING_BASE_URL", "EMBEDDING_API_KEY", "EMBEDDING_MODEL", "EMBEDDING_DIM", "EMBEDDING_TIMEOUT_SECONDS"} {
+		delete(m, key)
+	}
+	read := func(k string) string { return m[k] }
+	c, err := Load(read)
+	if err != nil || c.AIEnabled || !c.CorrectionHintEnabled || c.EmbeddingDim != 0 {
+		t.Fatalf("hint-only configuration failed: %v", err)
+	}
+	delete(m, "CHAT_API_KEY")
+	if _, err := Load(read); err == nil {
+		t.Fatal("hint configuration accepted missing chat credentials")
+	}
+}

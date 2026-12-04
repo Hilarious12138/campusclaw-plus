@@ -24,7 +24,7 @@ func assignmentRoute(parts []string) bool {
 		return len(parts) == 2 || len(parts) == 3 || (len(parts) == 4 && (parts[3] == "publish" || parts[3] == "submissions"))
 	case "submissions":
 		return len(parts) == 3 || (len(parts) == 4 && parts[3] == "review") ||
-			(len(parts) == 6 && parts[3] == "questions" && (parts[5] == "correction" || parts[5] == "confirm"))
+			(len(parts) == 6 && parts[3] == "questions" && (parts[5] == "correction" || parts[5] == "confirm" || parts[5] == "hint"))
 	default:
 		return false
 	}
@@ -158,6 +158,12 @@ func (p *Platform) submissionAction(w http.ResponseWriter, r *http.Request, u do
 		n, err := strconv.Atoi(parts[4])
 		if err != nil || strconv.Itoa(n) != parts[4] {
 			return nil, domain.ErrInvalid
+		}
+		if parts[5] == "hint" {
+			if r.ContentLength != 0 {
+				return nil, domain.ErrInvalid
+			}
+			return p.CorrectionHints.Generate(ctx, u, id, n)
 		}
 		if parts[5] == "confirm" {
 			return map[string]bool{"confirmed": true}, s.Confirm(ctx, u, id, n, event)

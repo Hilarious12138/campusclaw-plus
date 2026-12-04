@@ -19,7 +19,7 @@ export async function checkAssignmentBrowser(browser, base, dir) {
   const student = await signedIn(browser,base,'student_a');
   const title = '方程订正演示';
   const detailButton = '查看作业「'+title+'」';
-  const screenshots = ['assignment-published.png','assignment-review.png','mistake-book.png'];
+  const screenshots = ['assignment-published.png','assignment-review.png','mistake-book.png','correction-hint.png'];
   try {
     await press(teacher,'班级作业');
     await press(teacher,'新建作业');
@@ -63,6 +63,11 @@ export async function checkAssignmentBrowser(browser, base, dir) {
     await mistake.getByText('待订正',{exact:true}).waitFor();
     await mistake.getByRole('button',{name:'查看讲义引用',exact:true}).click();
     await mistake.getByText(/分配律：括号内每一项/).waitFor();
+    await mistake.getByRole('button',{name:'给我一个订正提示',exact:true}).click();
+    await mistake.getByText('订正提示（测试替身）',{exact:true}).waitFor();
+    await mistake.getByText(/检查括号里的每一项/).waitFor();
+    await mistake.getByText(/^依据：/).click();
+    await student.screenshot({path:dir+'/'+screenshots[3],fullPage:true});
     await mistake.getByRole('button',{name:'去订正',exact:true}).click();
     await student.getByLabel('第 1 题订正',{exact:true}).fill('2x+6=10，所以 x=2。');
     await press(student,'提交第 1 题订正');

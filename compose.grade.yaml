@@ -6,6 +6,7 @@ services:
     environment: &test-model
       APP_ENV: test
       AI_ENABLED: 'true'
+      CORRECTION_HINT_ENABLED: 'true'
       EMBEDDING_TIMEOUT_SECONDS: '35'
       APP_ORIGIN: http://web
       TASK_TIMEOUT_SECONDS: '40'

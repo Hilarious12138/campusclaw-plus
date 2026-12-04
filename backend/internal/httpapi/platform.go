@@ -17,16 +17,17 @@ import (
 )
 
 type Platform struct {
-	AIEnabled     bool
-	Log           *slog.Logger
-	Auth          service.Auth
-	Origin        string
-	Resources     service.Resources
-	Materials     service.Materials
-	Assignments   service.Assignments
-	Retrieval     service.Retrieval
-	MCP           service.MCP
-	Conversations service.Conversations
+	AIEnabled       bool
+	Log             *slog.Logger
+	Auth            service.Auth
+	Origin          string
+	Resources       service.Resources
+	Materials       service.Materials
+	Assignments     service.Assignments
+	CorrectionHints service.CorrectionHints
+	Retrieval       service.Retrieval
+	MCP             service.MCP
+	Conversations   service.Conversations
 }
 
 func statusFor(e error) (int, string) {
@@ -88,6 +89,7 @@ func (p *Platform) serve(w http.ResponseWriter, r *http.Request, id string) bool
 	business := r.URL.Path == "/api/materials" || strings.HasPrefix(r.URL.Path, "/api/materials/") || strings.HasPrefix(r.URL.Path, "/api/tasks/") || r.URL.Path == "/api/retrieval/search" || strings.HasPrefix(r.URL.Path, "/api/retrieval/chunks/")
 	ai := strings.HasPrefix(r.URL.Path, "/api/mcp/") || r.URL.Path == "/api/conversations" || strings.HasPrefix(r.URL.Path, "/api/conversations/") || r.URL.Path == "/api/skills/import"
 	assignments := assignmentRoute(parts)
+	hint := assignments && len(parts) == 6 && parts[5] == "hint"
 	business = business || ai || assignments
 	known = known || kind != "" || business
 	if !known {
@@ -149,7 +151,11 @@ func (p *Platform) serve(w http.ResponseWriter, r *http.Request, id string) bool
 			event.ActorID, event.ClassID = u.ID, u.ClassID
 			event.HTTPStatus, event.Outcome = 200, "OK"
 			data, e = p.assignment(w, r, u, event, parts)
-			audited = e == nil && r.Method != http.MethodGet
+			audited = e == nil && r.Method != http.MethodGet && !hint
+			if hint && assignmentResourceID.MatchString(parts[2]) {
+				event.ObjectType, event.ObjectID = "submission", parts[2]
+				event.Usage = map[string]any{"model": p.CorrectionHints.Name, "prompt_version": service.CorrectionHintVersion, "total_tokens": "unknown"}
+			}
 		} else if ai {
 			data, e, audited, responseStatus = p.ai(w, r, u, event)
 		} else {
@@ -217,7 +223,7 @@ func (p *Platform) serve(w http.ResponseWriter, r *http.Request, id string) bool
 				var token string
 				token, u, e = p.Auth.Login(r.Context(), b.Username, b.Password, host)
 				if e == nil {
-					data = map[string]any{"access_token": token, "token_type": "Bearer", "expires_in": 1800, "user": u, "features": map[string]bool{"ai_enabled": p.AIEnabled}}
+					data = map[string]any{"access_token": token, "token_type": "Bearer", "expires_in": 1800, "user": u, "features": map[string]bool{"ai_enabled": p.AIEnabled, "correction_hint_enabled": p.CorrectionHints.Model != nil}}
 				}
 			}
 		case "/api/me":
