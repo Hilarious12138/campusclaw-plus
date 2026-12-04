@@ -27,11 +27,12 @@ docker compose up --build -d --wait
 | MCP_AUTH_TOKEN / MCP_ALLOWED_BASE_URLS | 独立≥32位令牌 / http://mcp-demo:8090；应用和MCP容器令牌一致 |
 | TASK_TIMEOUT_SECONDS / TASK_LEASE_SECONDS | 建议120 / 150，租约至少比任务上限多5秒 |
 | TASK_MAX_ATTEMPTS / TASK_RETRY_BASE_MS / TASK_POLL_MS | 建议3 / 5000 / 1000 |
-| AI_ENABLED | 当前建议false，无需填写AI接口 |
+| AI_ENABLED | 默认部署建议设为 false，关闭现有 AI 问答与向量功能 |
+| CORRECTION_HINT_ENABLED | 可选，默认 false。单独启用错题本订正提示 |
 
 种子账号为teacher_a、student_a、teacher_b、student_b，各自使用对应密码。只初始化独立Plus数据库，不引入旧项目账号。不要公开种子密码，不以同一个口令覆盖不同角色/班级。
 
-AI_ENABLED=false时，下列键可留空：EMBEDDING_BASE_URL、EMBEDDING_API_KEY、EMBEDDING_MODEL、EMBEDDING_DIM、EMBEDDING_TIMEOUT_SECONDS、CHAT_BASE_URL、CHAT_API_KEY、CHAT_MODEL。材料仍可解析切片并做关键字检索；向量/混合与AI对话明确不可用。未来启用前再配置完整AI参数并做真实供应商验证；现在不填写真实地址或密钥。
+当 `AI_ENABLED=false` 且 `CORRECTION_HINT_ENABLED=false` 时，可留空对话与嵌入配置，仍可上传材料、切片并做关键词检索。只启用订正提示时，将 `CORRECTION_HINT_ENABLED` 设为 `true`，并在本机服务端环境文件填写 `CHAT_BASE_URL`、`CHAT_API_KEY`、`CHAT_MODEL`。对话地址指向兼容流式 `chat/completions` 的 API 基址，例如实际供应商的 `/v1`。所有 `EMBEDDING_*` 键可留空。每次点击最多一次模型请求，最多 200 输出 tokens，无资料时跳过模型。真实供应商尚待联调，自动验收替身会在界面标识。
 
 ## 检查与验收
 

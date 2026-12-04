@@ -6,9 +6,9 @@
 
 采用React、Go分层后端、MySQL、Nginx与Docker Compose，提供教师/学生身份、本班材料、可溯源检索、可靠异步任务及操作审计。
 
-多应用、提示词、Skill、MCP与流式会话已有配置和适配代码。真实AI API接入暂缓；AI_ENABLED=false时无需填写AI地址或密钥，可使用材料与关键字检索。自动验收明确使用模型/嵌入测试替身，不能据此宣称真实模型效果或提示词安全已验证。
+多应用、提示词、Skill、MCP与流式会话已有配置和适配代码。真实 AI API 未配置。关闭 AI 问答和订正提示后可留空供应商配置，材料与关键词检索仍可使用。自动验收明确使用模型/嵌入测试替身，不能据此宣称真实模型效果或提示词安全已验证。
 
-作业支持本班发布、文本作答、教师逐题批阅、学生订正与个人错题本。教师可以关联本班讲义切片，并确认学生的订正。真实 AI 批阅、学情、生产备份恢复与独立人类交叉评审待完成，见[项目规划](docs/roadmap.md)和[验收映射](docs/verification/secure-platform-scenarios.md)。
+作业支持本班发布、文本作答、教师逐题批阅、学生订正与个人错题本。教师可以关联本班讲义切片，并确认学生的订正。错题本可单独开启带讲义依据的订正提示，使用对话接口，嵌入配置可以留空。真实 AI 批阅、学情、生产备份恢复与独立人类交叉评审待完成，见[项目规划](docs/roadmap.md)和[验收映射](docs/verification/secure-platform-scenarios.md)。
 
 ## 部署与验收
 
@@ -50,3 +50,5 @@ sh scripts/grade.sh
 最近机制验收：受验代码`717c14c5`，22项通过（模型/嵌入为测试替身）。[验收摘要](docs/verification/secure-platform-result.json)与[安全基线](reports/security-baseline.md)列出范围；真实AI实验、独立人类评审和异机复验尚未完成，变更继续开放。
 
 作业功能的运行结果、用例与限制见[作业与错题本复验](docs/verification/assignment-feedback.md)。
+
+订正提示的实际调用参数、画面和限制见[订正提示评审](docs/reviews/2026-12-04-add-correction-hint.md)。
