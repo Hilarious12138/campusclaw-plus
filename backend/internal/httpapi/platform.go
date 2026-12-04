@@ -23,6 +23,7 @@ type Platform struct {
 	Origin        string
 	Resources     service.Resources
 	Materials     service.Materials
+	Assignments   service.Assignments
 	Retrieval     service.Retrieval
 	MCP           service.MCP
 	Conversations service.Conversations
@@ -86,7 +87,8 @@ func (p *Platform) serve(w http.ResponseWriter, r *http.Request, id string) bool
 	known := r.URL.Path == "/api/auth/login" || r.URL.Path == "/api/auth/logout" || r.URL.Path == "/api/me" || r.URL.Path == "/api/audit-events"
 	business := r.URL.Path == "/api/materials" || strings.HasPrefix(r.URL.Path, "/api/materials/") || strings.HasPrefix(r.URL.Path, "/api/tasks/") || r.URL.Path == "/api/retrieval/search" || strings.HasPrefix(r.URL.Path, "/api/retrieval/chunks/")
 	ai := strings.HasPrefix(r.URL.Path, "/api/mcp/") || r.URL.Path == "/api/conversations" || strings.HasPrefix(r.URL.Path, "/api/conversations/") || r.URL.Path == "/api/skills/import"
-	business = business || ai
+	assignments := assignmentRoute(parts)
+	business = business || ai || assignments
 	known = known || kind != "" || business
 	if !known {
 		return false
@@ -101,6 +103,15 @@ func (p *Platform) serve(w http.ResponseWriter, r *http.Request, id string) bool
 		method = "POST"
 	}
 	event := domain.Audit{OccurredAt: start.UTC(), Operation: r.Method + " " + r.URL.Path, ObjectType: "identity", ObjectID: "", RequestID: id, Usage: "unknown"}
+	if assignments {
+		// Use a stable operation for malformed request paths as well as valid traffic.
+		event.Operation = r.Method + " /api/" + parts[1]
+		if len(parts) == 4 {
+			event.Operation += "/" + parts[3]
+		} else if len(parts) == 6 {
+			event.Operation += "/" + parts[5]
+		}
+	}
 	login := r.URL.Path == "/api/auth/login"
 	if !login {
 		h := r.Header.Values("Authorization")
@@ -121,7 +132,7 @@ func (p *Platform) serve(w http.ResponseWriter, r *http.Request, id string) bool
 	if e == nil && r.Method != "GET" && r.Header.Get("Origin") != "" && r.Header.Get("Origin") != p.Origin {
 		e = domain.ErrForbidden
 	}
-	if e == nil && r.URL.Path != "/api/audit-events" && r.URL.Path != "/api/materials" && r.URL.RawQuery != "" {
+	if e == nil && r.URL.Path != "/api/audit-events" && r.URL.Path != "/api/materials" && !assignments && r.URL.RawQuery != "" {
 		e = domain.ErrInvalid
 	}
 	audited := false
@@ -134,7 +145,12 @@ func (p *Platform) serve(w http.ResponseWriter, r *http.Request, id string) bool
 		}
 	}
 	if e == nil && business {
-		if ai {
+		if assignments {
+			event.ActorID, event.ClassID = u.ID, u.ClassID
+			event.HTTPStatus, event.Outcome = 200, "OK"
+			data, e = p.assignment(w, r, u, event, parts)
+			audited = e == nil && r.Method != http.MethodGet
+		} else if ai {
 			data, e, audited, responseStatus = p.ai(w, r, u, event)
 		} else {
 			data, e, audited, responseStatus = p.business(w, r, u, event)

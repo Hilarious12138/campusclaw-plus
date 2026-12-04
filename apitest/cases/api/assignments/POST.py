@@ -1,0 +1,127 @@
+"""Replay S01–S05 on isolated MySQL and the real Go API."""
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
+from uuid import uuid4
+
+
+def run(api):
+    teacher = api.login('teacher_a')
+    student = api.login('student_a')
+    other_teacher = api.login('teacher_b')
+    other_student = api.login('student_b')
+    assignments = '/api/assignments'
+    payload = {
+        'id': uuid4().hex,
+        'title': '分配律 API 验收',
+        'due_at': (datetime.now(timezone.utc) + timedelta(hours=2)).isoformat(),
+        'questions': [
+            {'prompt': '解方程 2(x+3)=10', 'rubric': '括号里每项都要乘以 2'},
+            {'prompt': '化简 3(x+2)', 'rubric': '得到 3x+6'},
+        ],
+    }
+    aid = payload['id']
+    path = assignments + '/' + aid
+    api.request('POST', assignments, payload, token=student, status=403)
+    api.request('POST', assignments, {**payload, 'questions': []}, token=teacher, status=400)
+    draft = api.request('POST', assignments, payload, token=teacher)['data']
+    assert draft['id'] == aid and draft['published_at'] is None
+    assert api.request('POST', assignments, payload, token=teacher)['data'] == draft
+    api.request('POST', assignments, {**payload, 'title': '不可覆盖'}, token=teacher, status=409)
+    api.request('GET', path, token=student, status=404)
+    api.request('POST', path+'/publish', token=other_teacher, status=404)
+    api.request('POST', path+'/publish', token=student, status=403)
+    published = api.request('POST', path+'/publish', token=teacher)['data']
+    assert published['published_at'] and api.request('GET', path, token=student)['data'] == published
+    assert api.request('POST', path+'/publish', token=teacher)['data'] == published
+    api.request('GET', path, token=other_student, status=404)
+    api.request('GET', assignments+'?class_id=b', token=student, status=400)
+    assert aid not in {x['id'] for x in api.request('GET', assignments, token=other_student)['data']}
+
+    answers = {'answers': ['2x+3=10', '3x+6']}
+    submits = path+'/submissions'
+    api.request('POST', submits, answers, token=teacher, status=403)
+    api.request('POST', submits, answers, token=other_student, status=404)
+    api.request('POST', submits, {'answers': ['漏答']}, token=student, status=400)
+    with ThreadPoolExecutor(max_workers=20) as pool:
+        ids = list(pool.map(lambda _: api.request('POST', submits, answers, token=student)['data']['id'], range(20)))
+    sid = ids[0]
+    assert len(set(ids)) == 1
+    sql_scope = f"assignment_id='{aid}'"
+    assert api.sql(f'SELECT COUNT(*) FROM assignment_submissions WHERE {sql_scope};') == '1'
+    api.request('POST', submits, {'answers': ['改写', '3x+6']}, token=student, status=409)
+    assert api.request('GET', submits, token=teacher)['data'][0]['id'] == sid
+
+    detail = '/api/submissions/'+sid
+    clone_id = uuid4().hex
+    clone_name = 'assignment_observer_'+clone_id[:8]
+    api.sql(f"INSERT INTO users(id,username,password_hash,role,class_id,active,created_at) SELECT '{clone_id}','{clone_name}',password_hash,role,class_id,1,UTC_TIMESTAMP(6) FROM users WHERE username='student_a';")
+    try:
+        peer = api.request('POST','/api/auth/login',{'username':clone_name,'password':api.passwords['student_a']})['data']['access_token']
+        api.request('GET', detail, token=peer, status=404)
+        assert api.request('GET', submits, token=peer)['data'] == []
+        api.sql(f"UPDATE assignments SET due_at=UTC_TIMESTAMP(6) WHERE id='{aid}';")
+        api.request('POST', submits, answers, token=peer, status=409)
+        assert api.request('POST', submits, answers, token=student)['data']['id'] == sid
+    finally:
+        api.sql(f"DELETE FROM users WHERE id='{clone_id}';")
+
+    a_title = 'review-reference-'+aid[:8]+'.md'
+    a_material = api.upload(a_title,'分配律：括号内每一项都要乘以括号外的因数。',teacher,'ref-'+aid)['data']
+    assert api.wait_task(a_material['task_id'],teacher)['status'] == 'succeeded'
+    chunk = api.sql(f"SELECT id FROM knowledge_chunks WHERE material_id='{a_material['material_id']}' LIMIT 1;")
+    assert len(chunk) == 36
+    b_material = api.upload('other-review-'+aid[:8]+'.md','B班专用讲义：不得绑定到A班。',other_teacher,'other-ref-'+aid)['data']
+    assert api.wait_task(b_material['task_id'],other_teacher)['status'] == 'succeeded'
+    other_chunk = api.sql(f"SELECT id FROM knowledge_chunks WHERE material_id='{b_material['material_id']}' LIMIT 1;")
+    assert len(other_chunk) == 36
+    marks = {'marks': [
+        {'score': 50, 'comment': '请再检查括号内第二项。', 'needs_correction': True, 'reason': '去括号漏乘', 'chunk_id': chunk},
+        {'score': 100, 'comment': '答案正确。'},
+    ]}
+    review = detail+'/review'
+    api.request('GET', detail, token=other_student, status=404)
+    api.request('POST', review, marks, token=student, status=403)
+    api.request('POST', review, marks, token=other_teacher, status=404)
+    api.request('POST', review, {'marks': [{'comment': '缺分数'}, marks['marks'][1]]}, token=teacher, status=400)
+    api.request('POST', review, {'marks': [marks['marks'][0], {**marks['marks'][1], 'chunk_id': other_chunk}]}, token=teacher, status=404)
+    assert api.sql(f"SELECT COUNT(*) FROM assignment_feedback WHERE submission_id='{sid}';") == '0'
+    api.sql('RENAME TABLE audit_events TO audit_events_assignment_backup;')
+    try:
+        api.request('POST', review, marks, token=teacher, status=503)
+        assert api.sql(f"SELECT COUNT(*) FROM assignment_feedback WHERE submission_id='{sid}';") == '0'
+        assert api.sql(f"SELECT reviewed_at IS NULL FROM assignment_submissions WHERE id='{sid}';") == '1'
+    finally:
+        api.sql('RENAME TABLE audit_events_assignment_backup TO audit_events;')
+    api.request('POST', review, marks, token=teacher)
+    api.request('POST', review, marks, token=teacher)
+    assert api.sql(f"SELECT COUNT(*) FROM assignment_feedback WHERE submission_id='{sid}';") == '2'
+
+    mistakes = '/api/mistakes'
+    assert api.request('GET', mistakes+'?assignment_id='+aid, token=other_student)['data']['items'] == []
+    api.request('GET', mistakes, token=teacher, status=403)
+    api.request('GET', mistakes+'?status=invalid', token=student, status=400)
+    filters = '?assignment_id='+aid
+    book = api.request('GET', mistakes+filters+'&status=pending', token=student)['data']
+    assert book['pending'] >= 1 and len(book['items']) == 1
+    entry = book['items'][0]
+    assert (entry['answer'],entry['reason'],entry['chunk_id']) == (answers['answers'][0],'去括号漏乘',chunk)
+    assert api.request('GET','/api/retrieval/chunks/'+entry['chunk_id'],token=student)['data']['material_title'] == a_title
+
+    question = detail+'/questions/1'
+    api.request('POST', question+'/confirm', token=teacher, status=409)
+    api.request('POST', question+'/confirm', token=student, status=403)
+    correction = {'answer':'2x+6=10，所以 x=2。'}
+    api.request('POST', question+'/correction', correction, token=other_student, status=404)
+    api.request('POST', question+'/correction', correction, token=student)
+    api.request('POST', question+'/correction', correction, token=student)
+    api.request('POST', question+'/correction', {'answer':'覆盖订正'}, token=student, status=409)
+    assert len(api.request('GET', mistakes+filters+'&status=submitted', token=student)['data']['items']) == 1
+    api.request('POST', question+'/confirm', token=other_teacher, status=404)
+    api.request('POST', question+'/confirm', token=teacher)
+    api.request('POST', question+'/confirm', token=teacher)
+    rows = api.request('GET', mistakes+filters+'&status=confirmed', token=student)['data']['items']
+    assert len(rows) == 1 and rows[0]['correction'] == correction['answer'] and rows[0]['answer'] == answers['answers'][0]
+    assert api.request('GET', mistakes+filters+'&reason=unmatched', token=student)['data']['items'] == []
+    reviewed = api.request('GET', detail, token=student)['data']
+    assert reviewed['feedback'][0]['score'] == 50 and reviewed['feedback'][0]['confirmed_at']
+    assert reviewed['answers'] == answers['answers']

@@ -14,8 +14,11 @@ import (
 //go:embed platform-schema.sql
 var platformSchema string
 
+//go:embed assignment-schema.sql
+var assignmentSchema string
+
 func (m *MySQL) Migrate(ctx context.Context, credentials domain.Credentials, seedPasswords map[string]string) error {
-	for _, q := range strings.Split(platformSchema, ";") {
+	for _, q := range strings.Split(platformSchema+"\n"+assignmentSchema, ";") {
 		if strings.TrimSpace(q) != "" {
 			if _, e := m.db.ExecContext(ctx, q); e != nil {
 				return errors.New("platform migration unavailable")

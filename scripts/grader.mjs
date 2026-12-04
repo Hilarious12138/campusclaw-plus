@@ -34,8 +34,8 @@ if(phase==='checks'){
   }finally{await browser.close();}return 'Real Linux Chromium; empty/loading/error responses injected for UI, real DB failure separate';
  });
  }else if(phase==='business'){
- await test('B01','业务接口与数据库一致性','认证/权限/材料/检索/流式/MCP/审计故障用例全部通过',()=>cmd('python3',['apitest/run_all.py'],'/work',240000));
- await test('B02','真实浏览器业务与XSS','DOM转义、内存令牌、材料/会话/工具/审计截图',()=>cmd('node',['apitest/browser.mjs'],'/work',120000));
+ await test('B01','业务接口与数据库一致性','认证/材料/检索/流式/MCP/作业/错题及审计回滚用例全部通过',()=>cmd('python3',['apitest/run_all.py'],'/work',240000));
+ await test('B02','真实浏览器业务与XSS','DOM转义、内存令牌、作业到错题本与业务截图',()=>cmd('node',['apitest/browser.mjs'],'/work',120000));
  await test('B03','安全扫描红绿证据','人工fixture阻断非零，删除后扫描通过；与真实泄露区分',()=>{const result=cmd('python3',['scripts/gate-evidence.py']);fs.copyFileSync('/work/reports/gate-red-green.md',path.join(dir,'gate-red-green.md'));return result;});
  }else if(phase==='concurrency'){
  await test('B04','并发与旧租约隔离','20并发同键只建一任务，旧worker提交被拒、新worker只生效一份',()=>{const prev=process.env.PLUS_INTEGRATION;process.env.PLUS_INTEGRATION='1';try{return cmd('go',['test','-run','TestTaskConcurrencyAndFencing','-count=1','./internal/repository'],'/work/backend',90000);}finally{if(prev===undefined)delete process.env.PLUS_INTEGRATION;else process.env.PLUS_INTEGRATION=prev;}});
