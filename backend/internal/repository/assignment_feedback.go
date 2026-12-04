@@ -6,14 +6,28 @@ import (
 	"database/sql"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
+	"sort"
 
 	"campusclaw-plus/internal/domain"
 )
 
-const feedbackFields = "f.question_number,f.score,f.comment,f.needs_correction,f.reason,f.chunk_id,COALESCE(f.correction,''),f.confirmed_at"
+const returnScope = " FROM assignment_correction_returns h WHERE h.submission_id=f.submission_id AND h.question_number=f.question_number AND h.class_id=f.class_id"
+const historyFields = `COALESCE((SELECT JSON_ARRAYAGG(JSON_OBJECT('round',h.round_number,'answer',h.answer,'reason',h.reason,'returned_at',DATE_FORMAT(h.returned_at,'%Y-%m-%dT%H:%i:%s.%fZ')))` + returnScope + "),JSON_ARRAY())"
+const feedbackFields = "f.question_number,f.score,f.comment,f.needs_correction,f.reason,f.chunk_id,COALESCE(f.correction,''),f.confirmed_at," + historyFields
 
-func feedbackTargets(f *domain.Feedback) []any {
-	return []any{&f.Number, &f.Score, &f.Comment, &f.NeedsCorrection, &f.Reason, &f.ChunkID, &f.Correction, &f.ConfirmedAt}
+func scanFeedback(row scanner, f *domain.Feedback, tail ...any) error {
+	var history []byte
+	targets := []any{&f.Number, &f.Score, &f.Comment, &f.NeedsCorrection, &f.Reason, &f.ChunkID, &f.Correction, &f.ConfirmedAt, &history}
+	if err := row.Scan(append(targets, tail...)...); err != nil {
+		return err
+	}
+	if err := json.Unmarshal(history, &f.History); err != nil {
+		return err
+	}
+	sort.Slice(f.History, func(i, j int) bool { return f.History[i].Round < f.History[j].Round })
+	f.Round = len(f.History) + 1
+	return nil
 }
 
 func submissionScope(u domain.Identity, id string) (string, []any) {
@@ -52,7 +66,7 @@ func (m *MySQL) Submission(ctx context.Context, u domain.Identity, id string) (d
 	}
 	detail.Feedback, err = collectRows(rows, func(row scanner) (domain.Feedback, error) {
 		var f domain.Feedback
-		err := row.Scan(feedbackTargets(&f)...)
+		err := scanFeedback(row, &f)
 		return f, err
 	})
 	if err != nil {
@@ -105,15 +119,27 @@ func (m *MySQL) ReviewSubmission(ctx context.Context, u domain.Identity, id stri
 	})
 }
 
-func (m *MySQL) CorrectSubmission(ctx context.Context, u domain.Identity, id string, number int, answer string, a domain.Audit) error {
-	return m.changeCorrection(ctx, u, id, number, answer, false, a)
+func (m *MySQL) CorrectSubmission(ctx context.Context, u domain.Identity, id string, number, round int, answer string, a domain.Audit) error {
+	return m.changeCorrection(ctx, u, id, number, round, answer, correctionSubmit, a)
 }
 
-func (m *MySQL) ConfirmCorrection(ctx context.Context, u domain.Identity, id string, number int, a domain.Audit) error {
-	return m.changeCorrection(ctx, u, id, number, "", true, a)
+func (m *MySQL) ConfirmCorrection(ctx context.Context, u domain.Identity, id string, number, round int, a domain.Audit) error {
+	return m.changeCorrection(ctx, u, id, number, round, "", correctionConfirm, a)
 }
 
-func (m *MySQL) changeCorrection(ctx context.Context, u domain.Identity, id string, number int, answer string, confirm bool, a domain.Audit) error {
+func (m *MySQL) ReturnCorrection(ctx context.Context, u domain.Identity, id string, number, round int, reason string, a domain.Audit) error {
+	return m.changeCorrection(ctx, u, id, number, round, reason, correctionReturn, a)
+}
+
+type correctionAction int
+
+const (
+	correctionSubmit correctionAction = iota
+	correctionConfirm
+	correctionReturn
+)
+
+func (m *MySQL) changeCorrection(ctx context.Context, u domain.Identity, id string, number, round int, text string, action correctionAction, a domain.Audit) error {
 	where, args := submissionScope(u, id)
 	return m.assignmentTx(ctx, func(tx *sql.Tx) error {
 		var owner string
@@ -130,7 +156,25 @@ func (m *MySQL) changeCorrection(ctx context.Context, u domain.Identity, id stri
 		if !needed {
 			return domain.ErrConflict
 		}
-		if confirm {
+		var archived int
+		if err := tx.QueryRowContext(ctx, "SELECT COUNT(*) FROM assignment_correction_returns WHERE submission_id=? AND question_number=? AND class_id=?", id, number, u.ClassID).Scan(&archived); err != nil {
+			return err
+		}
+		if round != archived+1 {
+			if action == correctionReturn && round <= archived {
+				var saved string
+				err := tx.QueryRowContext(ctx, "SELECT reason FROM assignment_correction_returns WHERE submission_id=? AND question_number=? AND round_number=? AND class_id=?", id, number, round, u.ClassID).Scan(&saved)
+				if err == nil && saved == text {
+					return nil
+				}
+				if err != nil && !errors.Is(err, sql.ErrNoRows) {
+					return err
+				}
+			}
+			return domain.ErrConflict
+		}
+		switch action {
+		case correctionConfirm:
 			if confirmed {
 				return nil
 			}
@@ -138,14 +182,22 @@ func (m *MySQL) changeCorrection(ctx context.Context, u domain.Identity, id stri
 				return domain.ErrConflict
 			}
 			_, err = tx.ExecContext(ctx, "UPDATE assignment_feedback SET confirmed_at=UTC_TIMESTAMP(6),confirmed_by=?,updated_at=UTC_TIMESTAMP(6) WHERE submission_id=? AND question_number=? AND class_id=?", u.ID, id, number, u.ClassID)
-		} else {
+		case correctionReturn:
+			if confirmed || !correction.Valid || round >= domain.MaxCorrectionRounds {
+				return domain.ErrConflict
+			}
+			if _, err = tx.ExecContext(ctx, "INSERT INTO assignment_correction_returns(submission_id,question_number,round_number,class_id,answer,reason,returned_by,returned_at) VALUES(?,?,?,?,?,?,?,UTC_TIMESTAMP(6))", id, number, round, u.ClassID, correction.String, text, u.ID); err != nil {
+				return err
+			}
+			_, err = tx.ExecContext(ctx, "UPDATE assignment_feedback SET correction=NULL,updated_at=UTC_TIMESTAMP(6) WHERE submission_id=? AND question_number=? AND class_id=?", id, number, u.ClassID)
+		case correctionSubmit:
 			if correction.Valid {
-				if correction.String == answer {
+				if correction.String == text {
 					return nil
 				}
 				return domain.ErrConflict
 			}
-			_, err = tx.ExecContext(ctx, "UPDATE assignment_feedback SET correction=?,updated_at=UTC_TIMESTAMP(6) WHERE submission_id=? AND question_number=? AND class_id=?", answer, id, number, u.ClassID)
+			_, err = tx.ExecContext(ctx, "UPDATE assignment_feedback SET correction=?,updated_at=UTC_TIMESTAMP(6) WHERE submission_id=? AND question_number=? AND class_id=?", text, id, number, u.ClassID)
 		}
 		if err != nil {
 			return err
@@ -170,7 +222,7 @@ func (m *MySQL) Mistakes(ctx context.Context, u domain.Identity, f domain.Mistak
 	if err = tx.QueryRowContext(ctx, "SELECT COUNT(*)"+from+scope+" AND f.correction IS NULL", args...).Scan(&out.Pending); err != nil {
 		return out, err
 	}
-	const status = "CASE WHEN f.confirmed_at IS NOT NULL THEN 'confirmed' WHEN f.correction IS NOT NULL THEN 'submitted' ELSE 'pending' END"
+	const status = "CASE WHEN f.confirmed_at IS NOT NULL THEN 'confirmed' WHEN f.correction IS NOT NULL THEN 'submitted' WHEN EXISTS(SELECT 1" + returnScope + ") THEN 'returned' ELSE 'pending' END"
 	if f.Status != "" {
 		scope += " AND (" + status + ")=?"
 		args = append(args, f.Status)
@@ -191,8 +243,7 @@ func (m *MySQL) Mistakes(ctx context.Context, u domain.Identity, f domain.Mistak
 	}
 	out.Items, err = collectRows(rows, func(row scanner) (domain.Mistake, error) {
 		var m domain.Mistake
-		targets := append(feedbackTargets(&m.Feedback), &m.SubmissionID, &m.AssignmentID, &m.Title, &m.Status, &m.Prompt, &m.Answer)
-		err := row.Scan(targets...)
+		err := scanFeedback(row, &m.Feedback, &m.SubmissionID, &m.AssignmentID, &m.Title, &m.Status, &m.Prompt, &m.Answer)
 		return m, err
 	})
 	if err != nil {

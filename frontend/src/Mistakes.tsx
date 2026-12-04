@@ -1,7 +1,7 @@
 import {useEffect,useState,type FormEvent} from 'react';
 import {request} from './api';
 import {CorrectionHint} from './CorrectionHint';
-import {AnswerComparison,FeedbackSource,explainError,feedbackStatus,type Assignment,type MistakePage} from './AssignmentFeedback';
+import {AnswerComparison,CorrectionHistory,FeedbackSource,explainError,feedbackStatus,type Assignment,type MistakePage} from './AssignmentFeedback';
 
 const pageSize = 20;
 const blank = {assignment:'',reason:'',status:''};
@@ -62,9 +62,11 @@ export function Mistakes({token,openCorrection,hintEnabled}:{token:string;openCo
       <p><strong>错因</strong> {m.reason}</p>
       <p><strong>教师评语</strong> {m.comment}</p>
       <AnswerComparison answer={m.answer} correction={m.correction}/>
+      {m.status==='returned'&&<p><strong>上次退回意见</strong> {m.history.at(-1)?.reason}</p>}
+      <CorrectionHistory history={m.history}/>
       {m.chunk_id&&<FeedbackSource token={token} id={m.chunk_id}/>}
-      {hintEnabled&&m.status==='pending'&&<CorrectionHint token={token} submission={m.submission_id} number={m.number}/>}
-      <button type="button" onClick={()=>openCorrection(m.submission_id)}>{m.status==='pending'?'去订正':'查看作业反馈'}</button>
+      {hintEnabled&&(m.status==='pending'||m.status==='returned')&&<CorrectionHint token={token} submission={m.submission_id} number={m.number}/>}
+      <button type="button" onClick={()=>openCorrection(m.submission_id)}>{m.status==='pending'?'去订正':m.status==='returned'?'去重新订正':'查看作业反馈'}</button>
     </article>)}
     {page>0&&<button disabled={busy} onClick={()=>void load(page-1,applied)}>上一页</button>}
     {data?.items.length===pageSize&&<button disabled={busy} onClick={()=>void load(page+1,applied)}>下一页</button>}

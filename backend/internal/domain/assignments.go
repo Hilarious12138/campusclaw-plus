@@ -45,11 +45,22 @@ type Mark struct {
 	ChunkID         string `json:"chunk_id"`
 }
 
+const MaxCorrectionRounds = 10
+
+type CorrectionReturn struct {
+	Round      int       `json:"round"`
+	Answer     string    `json:"answer"`
+	Reason     string    `json:"reason"`
+	ReturnedAt time.Time `json:"returned_at"`
+}
+
 type Feedback struct {
 	Mark
-	Number      int        `json:"number"`
-	Correction  string     `json:"correction"`
-	ConfirmedAt *time.Time `json:"confirmed_at"`
+	Number      int                `json:"number"`
+	Round       int                `json:"round"`
+	History     []CorrectionReturn `json:"history"`
+	Correction  string             `json:"correction"`
+	ConfirmedAt *time.Time         `json:"confirmed_at"`
 }
 
 type Mistake struct {
@@ -85,7 +96,8 @@ type AssignmentStore interface {
 	Submission(context.Context, Identity, string) (SubmissionDetail, error)
 	SubmitAssignment(context.Context, Identity, string, []string, Audit) (Submission, error)
 	ReviewSubmission(context.Context, Identity, string, []Mark, Audit) error
-	CorrectSubmission(context.Context, Identity, string, int, string, Audit) error
-	ConfirmCorrection(context.Context, Identity, string, int, Audit) error
+	CorrectSubmission(context.Context, Identity, string, int, int, string, Audit) error
+	ConfirmCorrection(context.Context, Identity, string, int, int, Audit) error
+	ReturnCorrection(context.Context, Identity, string, int, int, string, Audit) error
 	Mistakes(context.Context, Identity, MistakeFilter) (MistakePage, error)
 }

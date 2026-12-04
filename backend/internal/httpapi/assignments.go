@@ -24,7 +24,7 @@ func assignmentRoute(parts []string) bool {
 		return len(parts) == 2 || len(parts) == 3 || (len(parts) == 4 && (parts[3] == "publish" || parts[3] == "submissions"))
 	case "submissions":
 		return len(parts) == 3 || (len(parts) == 4 && parts[3] == "review") ||
-			(len(parts) == 6 && parts[3] == "questions" && (parts[5] == "correction" || parts[5] == "confirm" || parts[5] == "hint"))
+			(len(parts) == 6 && parts[3] == "questions" && (parts[5] == "correction" || parts[5] == "confirm" || parts[5] == "hint" || parts[5] == "return"))
 	default:
 		return false
 	}
@@ -62,7 +62,7 @@ func assignmentList(r *http.Request, mistakes bool) (domain.MistakeFilter, error
 			}
 			f.Reason = strings.TrimSpace(v[0])
 		case "status":
-			if !mistakes || (v[0] != "pending" && v[0] != "submitted" && v[0] != "confirmed") {
+			if !mistakes || (v[0] != "pending" && v[0] != "submitted" && v[0] != "confirmed" && v[0] != "returned") {
 				return f, domain.ErrInvalid
 			}
 			f.Status = v[0]
@@ -165,16 +165,36 @@ func (p *Platform) submissionAction(w http.ResponseWriter, r *http.Request, u do
 			}
 			return p.CorrectionHints.Generate(ctx, u, id, n)
 		}
-		if parts[5] == "confirm" {
-			return map[string]bool{"confirmed": true}, s.Confirm(ctx, u, id, n, event)
+		switch parts[5] {
+		case "confirm":
+			body := struct {
+				Round int `json:"round"`
+			}{Round: 1}
+			if r.ContentLength != 0 {
+				if err := decode(w, r, &body, 1024); err != nil {
+					return nil, err
+				}
+			}
+			return map[string]bool{"confirmed": true}, s.Confirm(ctx, u, id, n, body.Round, event)
+		case "return":
+			var body struct {
+				Round  int    `json:"round"`
+				Reason string `json:"reason"`
+			}
+			if err := decode(w, r, &body, 4096); err != nil {
+				return nil, err
+			}
+			return map[string]bool{"returned": true}, s.Return(ctx, u, id, n, body.Round, body.Reason, event)
+		case "correction":
+			body := struct {
+				Round  int    `json:"round"`
+				Answer string `json:"answer"`
+			}{Round: 1}
+			if err := decode(w, r, &body, 32768); err != nil {
+				return nil, err
+			}
+			return map[string]bool{"submitted": true}, s.Correct(ctx, u, id, n, body.Round, body.Answer, event)
 		}
-		var body struct {
-			Answer string `json:"answer"`
-		}
-		if err := decode(w, r, &body, 32768); err != nil {
-			return nil, err
-		}
-		return map[string]bool{"submitted": true}, s.Correct(ctx, u, id, n, body.Answer, event)
 	}
 	return nil, domain.ErrInvalid
 }

@@ -15,9 +15,9 @@ class API:
   try:preview=json.loads(payload)
   except Exception:preview={}
   self.trace.append({'method':method,'path':path.split('?')[0],'expected_http':status,'actual_http':r.status,'code':preview.get('code'),'request_id':preview.get('request_id'),'has_data':'data' in preview,'actor':next((name for name,value in self.tokens.items() if value==token),'anonymous')})
-  assert r.status==status,(method,path,r.status,status)
-  out=json.loads(payload);expected_code={200:'OK',202:'ACCEPTED',400:'INVALID_ARGUMENT',401:'UNAUTHENTICATED',403:'FORBIDDEN',404:'NOT_FOUND',409:'CONFLICT',429:'RATE_LIMITED',503:'DEPENDENCY_UNAVAILABLE'}.get(status);assert out['code']==expected_code,(path,out['code'],expected_code);assert out['request_id'];assert r.headers['X-Request-ID']==out['request_id']
-  if status>=400:assert 'data' not in out
+  assert r.status in (status if isinstance(status,tuple) else (status,)),(method,path,r.status,status)
+  out=json.loads(payload);expected_code={200:'OK',202:'ACCEPTED',400:'INVALID_ARGUMENT',401:'UNAUTHENTICATED',403:'FORBIDDEN',404:'NOT_FOUND',409:'CONFLICT',429:'RATE_LIMITED',503:'DEPENDENCY_UNAVAILABLE'}.get(r.status);assert out['code']==expected_code,(path,out['code'],expected_code);assert out['request_id'];assert r.headers['X-Request-ID']==out['request_id']
+  if r.status>=400:assert 'data' not in out
   assert all(v.encode() not in payload for v in self.passwords.values())
   return out
  def login(self,name):

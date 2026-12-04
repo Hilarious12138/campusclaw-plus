@@ -47,10 +47,13 @@ add('/api/assignments/{id}/submissions','GET','教师看本班提交，学生看
 add('/api/assignments/{id}/submissions','POST','学生提交原答案，相同内容安全重放',obj({'answers':{'type':'array','items':S,'minItems':1,'maxItems':10}},['answers']))
 add('/api/submissions/{id}','GET','原答案与已发布反馈详情')
 add('/api/submissions/{id}/review','POST','教师逐题发布反馈',obj({'marks':{'type':'array','items':mark,'minItems':1,'maxItems':10}},['marks']))
-add('/api/submissions/{id}/questions/{number}/correction','POST','学生提交本人订正',obj({'answer':S},['answer']))
-add('/api/submissions/{id}/questions/{number}/confirm','POST','本班教师确认订正')
+round_number={'type':'integer','minimum':1,'maximum':10,'default':1}
+add('/api/submissions/{id}/questions/{number}/correction','POST','学生提交本人当前轮次的订正',obj({'answer':S,'round':round_number},['answer']))
+add('/api/submissions/{id}/questions/{number}/confirm','POST','本班教师确认当前轮次',obj({'round':round_number},['round']))
+paths['/api/submissions/{id}/questions/{number}/confirm']['post']['requestBody']['required']=False
+add('/api/submissions/{id}/questions/{number}/return','POST','本班教师按轮次退回订正',obj({'round':round_number,'reason':{'type':'string','minLength':1,'maxLength':300}},['round','reason']))
 add('/api/submissions/{id}/questions/{number}/hint','POST','学生为本人待订正题生成一次带讲义依据的提示，无请求体')
-add('/api/mistakes','GET','学生本人错题本与待订正数',params=paging+[{'name':k,'in':'query','schema':v} for k,v in [('assignment_id',S),('reason',S),('status',{'type':'string','enum':['pending','submitted','confirmed']})]])
+add('/api/mistakes','GET','学生本人错题本与待订正数',params=paging+[{'name':k,'in':'query','schema':v} for k,v in [('assignment_id',S),('reason',S),('status',{'type':'string','enum':['pending','submitted','returned','confirmed']})]])
 paths['/api/materials']['post']['responses']['409']['description']='IDEMPOTENCY_CONFLICT'
 paths['/api/materials']['post']['responses']['429']['description']='TASK_CAPACITY_EXCEEDED'
 spec={'openapi':'3.0.3','info':{'title':'CampusClaw Plus API','version':'0.1.0','description':'同源/api；Bearer仅内存，班级来自认证身份。跨班与不存在统一404。'},'servers':[{'url':'/'}],'paths':paths,'components':{'securitySchemes':{'BearerAuth':{'type':'http','scheme':'bearer','bearerFormat':'JWT'}},'schemas':{'Envelope':obj({'code':S,'request_id':S,'data':{},'error':obj({'message':S})},['code','request_id'])}}}

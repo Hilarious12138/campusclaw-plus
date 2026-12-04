@@ -19,7 +19,7 @@ export async function checkAssignmentBrowser(browser, base, dir) {
   const student = await signedIn(browser,base,'student_a');
   const title = '方程订正演示';
   const detailButton = '查看作业「'+title+'」';
-  const screenshots = ['assignment-published.png','assignment-review.png','mistake-book.png','correction-hint.png'];
+  const screenshots = ['assignment-published.png','assignment-review.png','mistake-book.png','correction-hint.png','correction-return.png'];
   try {
     await press(teacher,'班级作业');
     await press(teacher,'新建作业');
@@ -69,6 +69,21 @@ export async function checkAssignmentBrowser(browser, base, dir) {
     await mistake.getByText(/^依据：/).click();
     await student.screenshot({path:dir+'/'+screenshots[3],fullPage:true});
     await mistake.getByRole('button',{name:'去订正',exact:true}).click();
+    await student.getByLabel('第 1 题订正',{exact:true}).fill('2x+6=10。');
+    await press(student,'提交第 1 题订正');
+    await student.getByText('订正已提交',{exact:true}).waitFor();
+    await press(teacher,'返回提交列表');
+    await press(teacher,'查看 student_a 的提交');
+    await teacher.getByText('退回第 1 题订正',{exact:true}).click();
+    await teacher.getByLabel('第 1 题退回意见',{exact:true}).fill('等式已正确，请继续写出 x 的值。');
+    await press(teacher,'提交第 1 题退回');
+    await teacher.getByText('订正已退回',{exact:true}).waitFor();
+    await student.getByRole('button',{name:/^错题本/}).click();
+    await mistake.getByText('需重新订正',{exact:true}).waitFor();
+    await mistake.getByText('退回记录（1）',{exact:true}).click();
+    await mistake.getByText('2x+6=10。',{exact:true}).waitFor();
+    await mistake.screenshot({path:dir+'/'+screenshots[4]});
+    await mistake.getByRole('button',{name:'去重新订正',exact:true}).click();
     await student.getByLabel('第 1 题订正',{exact:true}).fill('2x+6=10，所以 x=2。');
     await press(student,'提交第 1 题订正');
     await student.getByText('订正已提交',{exact:true}).waitFor();

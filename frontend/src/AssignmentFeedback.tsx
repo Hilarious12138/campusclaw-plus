@@ -5,11 +5,17 @@ export type Question = {prompt:string; rubric:string};
 export type Assignment = {id:string; title:string; due_at:string; published_at:string|null; questions:Question[]};
 export type Submission = {id:string; assignment_id:string; student:string; created_at:string; reviewed_at:string|null};
 type Mark = {score:number; comment:string; needs_correction:boolean; reason:string; chunk_id:string};
-export type Feedback = Mark & {number:number; correction:string; confirmed_at:string|null};
+type ReturnedCorrection = {round:number; answer:string; reason:string; returned_at:string};
+export type Feedback = Mark & {number:number; round:number; history:ReturnedCorrection[]; correction:string; confirmed_at:string|null};
+export type CorrectionAction =
+  | {type:'correction'; round:number; answer:string}
+  | {type:'return'; round:number; reason:string}
+  | {type:'confirm'; round:number};
+type FeedbackStatus = 'pending'|'submitted'|'returned'|'confirmed';
 export type Detail = Submission & {assignment:Assignment; answers:string[]; feedback:Feedback[]};
-export type Mistake = Feedback & {submission_id:string; assignment_id:string; title:string; prompt:string; answer:string; status:'pending'|'submitted'|'confirmed'};
+export type Mistake = Feedback & {submission_id:string; assignment_id:string; title:string; prompt:string; answer:string; status:FeedbackStatus};
 export type MistakePage = {items:Mistake[]; pending:number};
-export const feedbackStatus = {pending:'待订正', submitted:'已提交订正', confirmed:'已确认'};
+export const feedbackStatus = {pending:'待订正', submitted:'已提交订正', returned:'需重新订正', confirmed:'已确认'};
 export const explainError = (e:unknown) => e instanceof Error ? e.message : '操作未完成，请稍后重试';
 
 export function FeedbackSource({token, id}:{token:string; id:string}) {
@@ -91,23 +97,59 @@ export function AnswerComparison({answer,correction}:{answer:string;correction:s
   </div>;
 }
 
-export function PublishedFeedback({token,detail,teacher,busy,onChange}:{token:string;detail:Detail;teacher:boolean;busy:boolean;onChange:(number:number,answer?:string)=>void}) {
-  const [corrections,setCorrections] = useState<Record<number,string>>({});
+export function CorrectionHistory({history}:{history:ReturnedCorrection[]}) {
+  if (!history.length) return null;
+  return <details>
+    <summary>退回记录（{history.length}）</summary>
+    {history.map(item=><div className="feedback-source" key={item.round}>
+      <strong>第 {item.round} 次订正</strong>
+      <pre>{item.answer}</pre>
+      <p><strong>退回意见</strong> {item.reason}</p>
+    </div>)}
+  </details>;
+}
+
+function correctionStatus(f:Feedback):FeedbackStatus {
+  if (f.confirmed_at) return 'confirmed';
+  if (f.correction) return 'submitted';
+  return f.history.length ? 'returned' : 'pending';
+}
+
+export function PublishedFeedback({token,detail,teacher,busy,onChange}:{token:string;detail:Detail;teacher:boolean;busy:boolean;onChange:(number:number,action:CorrectionAction)=>void}) {
+  const [corrections,setCorrections] = useState<Record<string,string>>({});
+  const [returns,setReturns] = useState<Record<string,string>>({});
   return <>
     <p>平均分 {Math.round(detail.feedback.reduce((sum,f)=>sum+f.score,0)/detail.feedback.length)} / 100</p>
-    {detail.feedback.map(f=><article key={f.number} id={'feedback-'+f.number}>
-      <h3>第 {f.number} 题 · {f.score} / 100</h3>
-      <pre>{detail.assignment.questions[f.number-1].prompt}</pre>
-      <p><strong>教师评语</strong> {f.comment}</p>
-      {f.reason&&<p><strong>错因</strong> {f.reason}</p>}
-      {f.needs_correction&&<p role="status">{feedbackStatus[f.confirmed_at?'confirmed':f.correction?'submitted':'pending']}</p>}
-      {f.needs_correction ? <AnswerComparison answer={detail.answers[f.number-1]} correction={f.correction}/> : <><strong>原答案</strong><pre>{detail.answers[f.number-1]}</pre></>}
-      {f.chunk_id&&<FeedbackSource token={token} id={f.chunk_id}/>}
-      {f.needs_correction&&!teacher&&!f.correction&&<form onSubmit={e=>{e.preventDefault();onChange(f.number,corrections[f.number]);}}>
-        <label>第 {f.number} 题订正<textarea required maxLength={4000} value={corrections[f.number]||''} onChange={e=>setCorrections({...corrections,[f.number]:e.target.value})}/></label>
-        <button disabled={busy}>提交第 {f.number} 题订正</button>
-      </form>}
-      {teacher&&f.needs_correction&&f.correction&&!f.confirmed_at&&<button disabled={busy} onClick={()=>onChange(f.number)}>确认第 {f.number} 题订正</button>}
-    </article>)}
+    {detail.feedback.map(f=>{
+      const key = f.number+'-'+f.round;
+      const latest = f.history.at(-1);
+      return <article key={f.number} id={'feedback-'+f.number}>
+        <h3>第 {f.number} 题 · {f.score} / 100</h3>
+        <pre>{detail.assignment.questions[f.number-1].prompt}</pre>
+        <p><strong>教师评语</strong> {f.comment}</p>
+        {f.reason&&<p><strong>错因</strong> {f.reason}</p>}
+        {f.needs_correction&&<p role="status">{feedbackStatus[correctionStatus(f)]} · 第 {f.round} 轮</p>}
+        {latest&&!f.correction&&<p><strong>上次退回意见</strong> {latest.reason}</p>}
+        {f.needs_correction ? <AnswerComparison answer={detail.answers[f.number-1]} correction={f.correction}/> : <><strong>原答案</strong><pre>{detail.answers[f.number-1]}</pre></>}
+        <CorrectionHistory history={f.history}/>
+        {f.chunk_id&&<FeedbackSource token={token} id={f.chunk_id}/>}
+        {f.needs_correction&&!teacher&&!f.correction&&<form key={key} onSubmit={e=>{
+          e.preventDefault();
+          onChange(f.number,{type:'correction',round:f.round,answer:corrections[key]});
+        }}>
+          <label>第 {f.number} 题订正<textarea required maxLength={4000} value={corrections[key]||''} onChange={e=>setCorrections({...corrections,[key]:e.target.value})}/></label>
+          <button disabled={busy}>提交第 {f.number} 题订正</button>
+        </form>}
+        {teacher&&f.needs_correction&&f.correction&&!f.confirmed_at&&<>
+          <button disabled={busy} onClick={()=>onChange(f.number,{type:'confirm',round:f.round})}>确认第 {f.number} 题订正</button>
+          {f.round<10&&<details key={key}><summary>退回第 {f.number} 题订正</summary>
+            <form onSubmit={e=>{e.preventDefault();onChange(f.number,{type:'return',round:f.round,reason:returns[key]});}}>
+              <label>第 {f.number} 题退回意见<textarea required maxLength={300} value={returns[key]||''} onChange={e=>setReturns({...returns,[key]:e.target.value})}/></label>
+              <button disabled={busy}>提交第 {f.number} 题退回</button>
+            </form>
+          </details>}
+        </>}
+      </article>;
+    })}
   </>;
 }

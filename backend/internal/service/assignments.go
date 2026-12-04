@@ -81,23 +81,38 @@ func (s Assignments) Review(ctx context.Context, u domain.Identity, id string, m
 	return s.Store.ReviewSubmission(ctx, u, id, marks, a)
 }
 
-func (s Assignments) Correct(ctx context.Context, u domain.Identity, id string, number int, answer string, a domain.Audit) error {
+func (s Assignments) Correct(ctx context.Context, u domain.Identity, id string, number, round int, answer string, a domain.Audit) error {
 	if u.Role != "student" {
 		return domain.ErrForbidden
 	}
 	answer = strings.TrimSpace(answer)
-	if number < 1 || number > 10 || !validAssignmentText(answer, 1, 4000) {
+	if !validCorrectionRound(number, round) || !validAssignmentText(answer, 1, 4000) {
 		return domain.ErrInvalid
 	}
-	return s.Store.CorrectSubmission(ctx, u, id, number, answer, a)
+	return s.Store.CorrectSubmission(ctx, u, id, number, round, answer, a)
 }
 
-func (s Assignments) Confirm(ctx context.Context, u domain.Identity, id string, number int, a domain.Audit) error {
+func (s Assignments) Confirm(ctx context.Context, u domain.Identity, id string, number, round int, a domain.Audit) error {
 	if u.Role != "teacher" {
 		return domain.ErrForbidden
 	}
-	if number < 1 || number > 10 {
+	if !validCorrectionRound(number, round) {
 		return domain.ErrInvalid
 	}
-	return s.Store.ConfirmCorrection(ctx, u, id, number, a)
+	return s.Store.ConfirmCorrection(ctx, u, id, number, round, a)
+}
+
+func (s Assignments) Return(ctx context.Context, u domain.Identity, id string, number, round int, reason string, a domain.Audit) error {
+	if u.Role != "teacher" {
+		return domain.ErrForbidden
+	}
+	reason = strings.TrimSpace(reason)
+	if !validCorrectionRound(number, round) || !validAssignmentText(reason, 1, 300) {
+		return domain.ErrInvalid
+	}
+	return s.Store.ReturnCorrection(ctx, u, id, number, round, reason, a)
+}
+
+func validCorrectionRound(number, round int) bool {
+	return number >= 1 && number <= 10 && round >= 1 && round <= domain.MaxCorrectionRounds
 }

@@ -122,17 +122,55 @@ def run(api):
     hint_evidence = verify_hint(api, teacher, student, other_student, question, chunk, payload)
     api.request('POST', question+'/confirm', token=teacher, status=409)
     api.request('POST', question+'/confirm', token=student, status=403)
-    correction = {'answer':'2x+6=10，所以 x=2。'}
+    correction = {'answer':'2x+6=10。'}
     api.request('POST', question+'/correction', correction, token=other_student, status=404)
     api.request('POST', question+'/correction', correction, token=student)
     api.request('POST', question+'/correction', correction, token=student)
     api.request('POST', question+'/correction', {'answer':'覆盖订正'}, token=student, status=409)
     assert len(api.request('GET', mistakes+filters+'&status=submitted', token=student)['data']['items']) == 1
-    api.request('POST', question+'/confirm', token=other_teacher, status=404)
-    api.request('POST', question+'/confirm', token=teacher)
-    api.request('POST', question+'/confirm', token=teacher)
+
+    reason = '继续把等式化简，写出 x 的值。'
+    returned = {'round':1,'reason':reason}
+    archive_count = f"SELECT COUNT(*) FROM assignment_correction_returns WHERE submission_id='{sid}';"
+    api.request('POST', question+'/return', returned, token=student, status=403)
+    api.request('POST', question+'/return', returned, token=other_teacher, status=404)
+    api.request('POST', question+'/return', {**returned,'reason':' '}, token=teacher, status=400)
+    api.sql('RENAME TABLE audit_events TO audit_events_return_backup;')
+    try:
+        api.request('POST', question+'/return', returned, token=teacher, status=503)
+        assert api.sql(archive_count) == '0'
+        assert api.sql(f"SELECT correction FROM assignment_feedback WHERE submission_id='{sid}' AND question_number=1;") == correction['answer']
+    finally:
+        api.sql('RENAME TABLE audit_events_return_backup TO audit_events;')
+
+    api.request('POST', question+'/return', returned, token=teacher)
+    api.request('POST', question+'/return', returned, token=teacher)
+    api.request('POST', question+'/return', {**returned,'reason':'覆盖已存意见'}, token=teacher, status=409)
+    assert api.sql(archive_count) == '1'
+    api.request('POST', question+'/confirm', {'round':1}, token=teacher, status=409)
+    api.request('POST', question+'/correction', correction, token=student, status=409)
+    book = api.request('GET', mistakes+filters+'&status=returned', token=student)['data']
+    assert len(book['items']) == 1 and book['pending'] >= 1
+    assert book['items'][0]['round'] == 2 and book['items'][0]['correction'] == ''
+    history = book['items'][0]['history']
+    assert len(history) == 1 and (history[0]['round'],history[0]['answer'],history[0]['reason']) == (1,correction['answer'],reason)
+    before_hint = fixture_metrics()['chatCalls']
+    api.request('POST', question+'/hint', token=student)
+    observed = fixture_metrics()
+    sent = json.loads(observed['lastChat']['messages'][1]['content'])
+    assert observed['chatCalls'] == before_hint+1 and sent['answer'] == correction['answer'] and sent['reason'] == reason
+
+    second = {'round':2,'answer':'2x+6=10，所以 x=2。'}
+    api.request('POST', question+'/correction', second, token=student)
+    api.request('POST', question+'/confirm', {'round':2}, token=other_teacher, status=404)
+    api.request('POST', question+'/confirm', {'round':1}, token=teacher, status=409)
+    api.request('POST', question+'/confirm', {'round':2}, token=teacher)
+    api.request('POST', question+'/confirm', {'round':2}, token=teacher)
+    api.request('POST', question+'/return', {'round':2,'reason':'确认后退回'}, token=teacher, status=409)
     rows = api.request('GET', mistakes+filters+'&status=confirmed', token=student)['data']['items']
-    assert len(rows) == 1 and rows[0]['correction'] == correction['answer'] and rows[0]['answer'] == answers['answers'][0]
+    assert len(rows) == 1 and rows[0]['correction'] == second['answer'] and rows[0]['answer'] == answers['answers'][0]
+    assert rows[0]['history'] == history
+    verify_correction_race(api, teacher, student, payload)
     assert api.request('GET', mistakes+filters+'&reason=unmatched', token=student)['data']['items'] == []
     final_calls = fixture_metrics()['chatCalls']
     api.request('POST', question+'/hint', token=student, status=409)
@@ -147,7 +185,8 @@ def run(api):
     evidence = {'status': 'passed', 'workers': 20, 'requests': 20, 'distinct_submission_ids': 1,
                 'submission_rows': 1, 'p95_ms': times[18], 'samples_ms': times,
                 'review_rolled_back_when_audit_unavailable': True, 'same_class_peer_denied': True,
-                'cross_class_denied': True, 'distinct_mistakes_after_retry': 1, 'hint': hint_evidence}
+                'cross_class_denied': True, 'distinct_mistakes_after_retry': 1, 'hint': hint_evidence,
+                'correction_rework': {'history_rows': 1,'confirmed_round': 2,'return_audit_rollback': True,'concurrent_return_confirm_one_winner': True}}
     (output/'assignment-evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 
 def fixture_metrics():
@@ -201,3 +240,20 @@ def verify_hint(api, teacher, student, other_student, question, chunk, original)
     return {'normal_model_calls':1,'embedding_calls':0,'max_tokens':200,
             'denied_model_calls':0,'no_evidence_model_calls':0,
             'upstream_rate_limit':'503, no retry','malformed_stream':'503, no retry'}
+
+def verify_correction_race(api, teacher, student, draft):
+    fresh = {**draft,'id': uuid4().hex,'title':'退回与确认竞态验收','questions':draft['questions'][:1]}
+    path = '/api/assignments/'+fresh['id']
+    api.request('POST','/api/assignments',fresh,token=teacher)
+    api.request('POST',path+'/publish',token=teacher)
+    sid = api.request('POST',path+'/submissions',{'answers':['初次答案']},token=student)['data']['id']
+    detail = '/api/submissions/'+sid
+    api.request('POST',detail+'/review',{'marks':[{'score':30,'comment':'继续订正','needs_correction':True,'reason':'遗漏条件'}]},token=teacher)
+    question = detail+'/questions/1'
+    api.request('POST',question+'/correction',{'answer':'首轮订正'},token=student)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        confirmed = pool.submit(api.request,'POST',question+'/confirm',{'round':1},token=teacher,status=(200,409))
+        returned = pool.submit(api.request,'POST',question+'/return',{'round':1,'reason':'补全过程'},token=teacher,status=(200,409))
+        assert {confirmed.result()['code'],returned.result()['code']} == {'OK','CONFLICT'}
+    state = api.request('GET',detail,token=student)['data']['feedback'][0]
+    assert bool(state['confirmed_at']) != bool(state['history'])

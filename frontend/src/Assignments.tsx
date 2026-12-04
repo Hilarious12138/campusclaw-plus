@@ -157,12 +157,12 @@ export function Assignments({token,teacher,initialSubmission,countsChanged}:{tok
       {teacher&&<button disabled={busy} onClick={()=>void run(()=>openAssignment(detail.assignment,submissionPage),true)}>返回提交列表</button>}
       <p>{teacher?detail.student:'我的提交'} · {dateLabel(detail.created_at)}</p>
       {detail.reviewed_at?<PublishedFeedback key={detail.id} token={token} detail={detail} teacher={teacher} busy={busy}
-        onChange={(number,answer)=>void run(async()=>{
-          if (teacher) await request(token,'/api/submissions/'+detail.id+'/questions/'+number+'/confirm','POST');
-          else await request(token,'/api/submissions/'+detail.id+'/questions/'+number+'/correction','POST',{answer});
+        onChange={(number,action)=>void run(async()=>{
+          const {type,...body}=action;
+          await request(token,'/api/submissions/'+detail.id+'/questions/'+number+'/'+type,'POST',body);
           await loadSubmission(detail.id);
           countsChanged();
-          setNotice(teacher?'已确认订正':'订正已提交');
+          setNotice({confirm:'已确认订正',return:'订正已退回',correction:'订正已提交'}[type]);
         })}/>:teacher?<ReviewForm key={detail.id} token={token} detail={detail} busy={busy}
         onReview={marks=>void run(async()=>{
           await request(token,'/api/submissions/'+detail.id+'/review','POST',{marks});
