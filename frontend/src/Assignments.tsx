@@ -24,7 +24,7 @@ function DraftForm({busy,save}:{busy:boolean;save:(draft:Omit<Assignment,'publis
   }
   async function submit(e:FormEvent) {
     e.preventDefault();
-    if (!id.current) id.current = crypto.randomUUID().replaceAll('-','');
+    if (!id.current) id.current = Array.from(crypto.getRandomValues(new Uint8Array(16)),byte=>byte.toString(16).padStart(2,'0')).join('');
     await save({id:id.current,title,due_at:new Date(due).toISOString(),questions});
   }
   return <form onSubmit={submit}>

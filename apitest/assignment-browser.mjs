@@ -52,7 +52,7 @@ export async function checkAssignmentBrowser(browser, base, dir) {
     await teacher.getByText('关联本班讲义（可选）',{exact:true}).click();
     await teacher.getByLabel('讲义关键词',{exact:true}).fill('分配律');
     await press(teacher,'检索讲义');
-    await teacher.getByRole('button',{name:'选用此片段',exact:true}).first().click();
+    await teacher.locator('.feedback-source').filter({hasText:'分配律：括号内每一项'}).getByRole('button',{name:'选用此片段',exact:true}).click();
     await press(teacher,'发布批阅反馈');
     await teacher.getByText('反馈已发布',{exact:true}).waitFor();
     await teacher.screenshot({path:dir+'/'+screenshots[1],fullPage:true});
