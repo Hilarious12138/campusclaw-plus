@@ -18,3 +18,16 @@
 - `openspec validate --all --strict` 通过 11 项。独立 Docker `sh scripts/integration.sh` 通过 21/22，唯一未通过的 C07 为 Go 漏洞公告下载 EOF。报告保留失败状态。另行执行 `make check`，静态、构建、OpenSpec 和 npm 审计已通过，Go 扫描工具下载因 `proxy.golang.org` EOF 失败，make 退出 2。
 - `reports/acceptance-*/correction-hint.png` 是实际 Docker Chromium 截图，`api/assignment-evidence.json` 是同一次运行的参数和计数摘要。
 - 本机试用的 AI 问答开关为 false，启用独立提示开关，三个对话参数指向明确标注的本地替身。没有真实模型流量，未消耗供应商额度。合并前还需补全 Go 审计与 GitHub CI，真实 API 联调单独验收。
+
+## 官方 DeepSeek 单次联调
+
+2026-12-04 21:55（北京时间），受验代码 `957f87ce737fa48919e46e45a6d211fd743bb1a2`。在本机 Chromium 登录示例学生，用一条合成方程错题点击一次。收到 200/OK，浏览器请求耗时 659 ms，界面显示真实提示和《分配律讲义.md》的切片。请求标识 `2244e03eadba7445db7698b9487f50b4`。
+
+| 核对项 | 实际结果 |
+|---|---|
+| 调用范围 | `deepseek-flash`，非思考模式，最多 200 输出 tokens。未启用向量或常规 AI 问答。 |
+| 供应商用量 | 输入 123，其中缓存未命中 123，输出 16，总计 139 tokens。审计只记录计数、请求标识、模型、版本和耗时。 |
+| 费用 | 根据当日空闲时段每百万未命中输入 1 元、输出 4 元推算，约 0.000187 元。峰时同请求约 0.000374 元。[DeepSeek 官方价格](https://api-docs.deepseek.com/zh-cn/quick_start/pricing/) |
+| 接口兼容 | Go 用例复验最终 SSE 块中的文本和用量，并断言普通兼容地址不接收 DeepSeek 专有参数。[DeepSeek 对话 API](https://api-docs.deepseek.com/zh-cn/api/create-chat-completion/) |
+
+S05 已验证。该样本说明真实服务能完成一次受限提示，完整模型评测、独立评审和 GitHub CI 另行记录。本机配置和真实截图保留在仓库外。

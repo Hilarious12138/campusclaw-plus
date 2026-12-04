@@ -32,7 +32,7 @@ docker compose up --build -d --wait
 
 种子账号为teacher_a、student_a、teacher_b、student_b，各自使用对应密码。只初始化独立Plus数据库，不引入旧项目账号。不要公开种子密码，不以同一个口令覆盖不同角色/班级。
 
-当 `AI_ENABLED=false` 且 `CORRECTION_HINT_ENABLED=false` 时，可留空对话与嵌入配置，仍可上传材料、切片并做关键词检索。只启用订正提示时，将 `CORRECTION_HINT_ENABLED` 设为 `true`，并在本机服务端环境文件填写 `CHAT_BASE_URL`、`CHAT_API_KEY`、`CHAT_MODEL`。对话地址指向兼容流式 `chat/completions` 的 API 基址，例如实际供应商的 `/v1`。所有 `EMBEDDING_*` 键可留空。每次点击最多一次模型请求，最多 200 输出 tokens，无资料时跳过模型。真实供应商尚待联调，自动验收替身会在界面标识。
+当 `AI_ENABLED=false` 且 `CORRECTION_HINT_ENABLED=false` 时，可留空对话与嵌入配置，仍可上传材料、切片并做关键词检索。只启用订正提示时，将 `CORRECTION_HINT_ENABLED` 设为 `true`，并在本机服务端环境文件填写 `CHAT_BASE_URL`、`CHAT_API_KEY`、`CHAT_MODEL`。对话地址指向兼容流式 `chat/completions` 的 API 基址，例如实际供应商的 `/v1`。所有 `EMBEDDING_*` 键可留空。每次点击最多一次模型请求，最多 200 输出 tokens，无资料时跳过模型。DeepSeek 演示已实测 `CHAT_BASE_URL=https://api.deepseek.com`、`CHAT_MODEL=deepseek-flash`。订正提示对官方 DeepSeek HTTPS 地址关闭思考模式，供应商返回的用量写入审计。自动验收替身会在界面标识。
 
 ## 检查与验收
 
