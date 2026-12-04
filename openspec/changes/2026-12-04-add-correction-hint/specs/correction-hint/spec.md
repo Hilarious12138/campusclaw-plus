@@ -27,3 +27,9 @@
 - **GIVEN** AI_ENABLED=false，订正开关和三个对话配置项齐备，而嵌入配置为空。
 - **WHEN** 启动服务并请求提示。
 - **THEN** 平台可启动，订正与既有关键词检索可用；回归证据显示本请求未触发嵌入。
+
+#### Scenario: S05 Run a low-cost DeepSeek demonstration
+
+- **GIVEN** 本地仅启用订正提示，配置官方 DeepSeek 对话地址和 Flash 模型。
+- **WHEN** 用示例账号为合成错题请求一次提示。
+- **THEN** 请求关闭思考，保持单次和 200 输出 tokens 上限。成功时返回本班讲义出处，审计中可以核对供应商返回的用量。

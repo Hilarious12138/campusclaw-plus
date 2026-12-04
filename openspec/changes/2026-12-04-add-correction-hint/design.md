@@ -6,3 +6,7 @@
 - 模型只接收 140 字题干、100 字原答案、70 字错因和 160 字讲义的上限片段，JSON 作为不可信数据。内置指令版本 correction-hint-v1，只允许给一步建议。输出最多 200 tokens，temperature=0，总时限 15 秒，每次请求最多一次、零工具、零自动重试。浏览器最终展示完整响应。
 - CORRECTION_HINT_ENABLED 可省略且默认关闭。仅开启本功能时，AI_ENABLED 可以继续为 false，只需 CHAT_BASE_URL、CHAT_API_KEY、CHAT_MODEL。请求头、日志、评审不存正文或凭证，审计记录版本、模型、request_id、耗时与 unknown 用量。功能不改分或改提交。
 - 检查 AI、隐私、测试和运维规则。可复跑的 fixture 测试覆盖限额、未授权、无材料、上游失败和按钮。真实模型输出质量需供应商评测后确认。
+
+## DeepSeek 联调补充
+
+官方 DeepSeek HTTPS 地址使用 `deepseek-flash` 及非思考模式，保证一条短提示的输出预算。模型 SSE 提供用量时只在审计中记录输入、输出、缓存和总 token 数。供应商实际响应通过本地合成错题验证一次，凭证只进本机环境配置。替身与其他 OpenAI 兼容地址沿用原请求格式。
