@@ -52,5 +52,3 @@ sh scripts/grade.sh
 作业功能的运行结果、用例与限制见[作业与错题本复验](docs/verification/assignment-feedback.md)。
 
 订正提示的实际调用参数、画面和限制见[订正提示评审](docs/reviews/2026-12-04-add-correction-hint.md)。
-
-[项目报告](report.md) 汇总能力、评审与演示入口。
