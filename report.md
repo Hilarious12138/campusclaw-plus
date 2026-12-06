@@ -1,6 +1,6 @@
 # CampusClaw Plus 项目报告
 
-[GitHub 仓库](https://github.com/Hilarious12138/campusclaw-plus) · **演示视频下载地址待录制上传后补充。** 本报告包含本地交付分支的作业与订正功能，公开主干仍为 `b03d3c6`。
+[GitHub 仓库](https://github.com/Hilarious12138/campusclaw-plus) · [交付 PR #12](https://github.com/Hilarious12138/campusclaw-plus/pull/12) · **本地演示视频** `CampusClaw-Plus-演示.mp4`（1 分 39 秒，随报告单独交付）。
 
 个人项目。维护者负责确定功能范围、开发决策和验收。Codex 辅助实现、自审和测试。
 
@@ -35,9 +35,9 @@ CampusClaw Plus 帮助班级教师布置和批阅作业，让学生依据错因�
 
 准备 Git、Docker Compose、Make、Python 3 和 OpenSpec 1.13.0 后，在干净克隆中运行 `make check`。它执行格式、规约、测试、依赖扫描和隔离 Docker 验收，结果保存在 `reports/acceptance-*/`。GitHub `main` 要求通过 PR 合并，并且 `check` 与 `grade` 均通过。[部署与验证](docs/deployment.md) · [主干规则](https://github.com/Hilarious12138/campusclaw-plus/rules/26003569) · [工作流](.github/workflows/check.yml)
 
-Go 1.27.3 的可达漏洞扫描曾使验收失败。升级到 1.27.4 后，`c1a2ecb` 通过同一规则。本地干净克隆复用缓存验收工具，`make check` 退出 0，22 项通过。标准构建因 Alpine 包下载停滞而中止，本版本 GitHub CI 待跑。[红绿证据](reports/gate-red-green.md)
+Go 1.27.3 的可达漏洞扫描曾使验收失败，升级到 1.27.4 后通过同一规则。录像中的本地干净克隆复用了缓存验收工具，`make check` 退出 0。PR 的标准 Linux `grade` 在干净合并快照上也通过了全部 22 项。当前 PR 的门禁结果可在 GitHub 核对。[红绿证据](reports/gate-red-green.md) · [Linux 验收](https://github.com/Hilarious12138/campusclaw-plus/actions/runs/47655681756/job/146101416667) · [PR 检查](https://github.com/Hilarious12138/campusclaw-plus/pull/12/checks)
 
-演示先展示 `make check` 的真实结果，再走教师发布和批阅、学生提交和获取带讲义依据的订正提示、教师退回、学生再提交和查看历史。自动验收使用模型和嵌入替身。当前范围已做真实浏览器回归，独立人类评审和异机复验待补。
+录屏展示 `make check` 的实际命令和结果，以及教师发布、学生提交、教师批阅、学生获取带讲义依据的提示、退回重交及错题本历史。录屏与自动验收使用模型和嵌入测试替身，真实 DeepSeek 样例另见第 3 节。当前范围已做真实浏览器回归，独立人类评审和教学环境复验待补。
 
 ## 6. 复盘
 

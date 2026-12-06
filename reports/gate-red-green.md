@@ -43,4 +43,8 @@
 
 ## 公开主干状态（2026-12-06）
 
-公开主干仍为 `b03d3c6`，保护规则要求 PR 及 `check`、`grade` 两项。该提交最近一轮定时检查两项均未通过。本轮订正功能及工具链修复尚无 GitHub CI 记录。[主干保护规则](https://github.com/Hilarious12138/campusclaw-plus/rules/26003569) · [定时检查](https://github.com/Hilarious12138/campusclaw-plus/actions/runs/46391211051)
+公开主干为 `b03d3c6`，保护规则要求 PR 及 `check`、`grade` 两项。该提交最近一轮定时检查两项均未通过。[主干保护规则](https://github.com/Hilarious12138/campusclaw-plus/rules/26003569) · [定时检查](https://github.com/Hilarious12138/campusclaw-plus/actions/runs/46391211051)
+
+## PR #12 标准 Linux 验收（2026-12-06）
+
+北京时间 21:38，PR 来源提交 `6c57e21`，GitHub 的干净合并快照为 `dd2c1e49f4d6a21f19a2d3e3f1984b06f0289ba9`。`grade` 在 Linux x64 上使用仓库的标准 Dockerfile 和 `sh scripts/grade.sh`，实测 22 项通过、0 项失败、0 项阻塞。机器报告 SHA-256 为 `2396bcdaeb8f43ea83b389ea6d8f8ef12a483c114e1e1c9b32ca716df4575245`。[标准验收任务](https://github.com/Hilarious12138/campusclaw-plus/actions/runs/47655681756/job/146101416667) · [当前 PR 检查](https://github.com/Hilarious12138/campusclaw-plus/pull/12/checks)
