@@ -4,7 +4,7 @@
 
 `make check`退出0，Docker Linux arm64独立环境22/22通过。MySQL、RabbitMQ、Qdrant、MCP及Chromium为真实容器；对话与嵌入为明确标注的测试替身。真实AI、评分、独立人类评审、异机复验未完成。原始HTML/JSON与截图在本地`reports/acceptance-20261106T163702Z-99671/`，不进入Git。
 
-# 安全扫描门禁红绿证明
+## 安全扫描门禁红绿证明
 
 提交：717c14c569c67b8e02426a995159de0ee5f5d7c3
 
@@ -32,3 +32,15 @@
 处置提交 `596855d` 统一更新到 Go 1.27.4，并固定官方镜像摘要。判据仍是相同的 C07 可达性扫描无漏洞，不把公告源网络故障算成通过。
 
 在 `596855d` 冻结源码上，用同一 govulncheck 版本、官方公告源与 Go 1.27.4 运行 `govulncheck -show verbose ./...`，实测无漏洞。随后 `make check` 的安全检查阶段也通过 Go 和 npm 审计。完整 Docker 汇总单独记录。
+
+## 干净克隆复验（2026-12-06）
+
+北京时间 21:22，`c1a2ecba13de84957108a60f278f18d320f16f6f` 干净克隆，Linux arm64 Docker。`sh scripts/integration.sh` 退出 0，22 项通过、0 项失败、0 项阻塞。C07 使用 Go 1.27.4 与同版 govulncheck 通过，B01、B02 和 A01 均通过。原始报告 `acceptance-20261206T131858Z-48909/report.json` 的 SHA-256 为 `399618367ea15c7311d12796e077ea4e95a3a5c496ef8cc9e99546d515a9c6e3`。
+
+验收镜像的 Alpine 包下载缓慢。本次在本机用 Compose 覆盖文件复用已安装的 Chromium 156、Node 与验收工具，复制仓库固定摘要的 Go 1.27.4，并从干净克隆重新复制源码、校验前端锁文件。业务服务、用例、扫描规则、判据和编排脚本沿用仓库版本。MySQL、RabbitMQ、Qdrant 和 Chromium 真实运行，模型和嵌入使用测试替身。
+
+北京时间 21:29，在相同克隆与覆盖配置下执行 `make check`，退出 0，Docker 汇总再次通过 22 项。原始机器报告 `acceptance-20261206T132534Z-55130/report.json` 的 SHA-256 为 `ef0c4025379ba33b15e9b1cf7dac8ab03bd9c00f89a5b40b2fa99eae8a89933f`。另一次使用标准 Dockerfile 的 `make check` 已通过静态、单测、构建和独立 Go/npm 扫描，其验收镜像安装 Alpine 包时长时间停滞，手动结束后 `make` 退出 2，22 个验收用例均未执行。标准构建需在网络正常的环境复验。
+
+## 公开主干状态（2026-12-06）
+
+公开主干仍为 `b03d3c6`，保护规则要求 PR 及 `check`、`grade` 两项。该提交最近一轮定时检查两项均未通过。本轮订正功能及工具链修复尚无 GitHub CI 记录。[主干保护规则](https://github.com/Hilarious12138/campusclaw-plus/rules/26003569) · [定时检查](https://github.com/Hilarious12138/campusclaw-plus/actions/runs/46391211051)

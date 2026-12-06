@@ -53,4 +53,4 @@ sh scripts/grade.sh
 
 订正提示的实际调用参数、画面和限制见[订正提示评审](docs/reviews/2026-12-04-add-correction-hint.md)。
 
-[项目报告草稿](report.md) 汇总能力、评审与演示入口。
+[项目报告](report.md) 汇总能力、评审与演示入口。
