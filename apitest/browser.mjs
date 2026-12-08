@@ -6,7 +6,8 @@ const browser=await chromium.launch({headless:true,executablePath:'/usr/bin/chro
 let cleanupID="",cleanupToken="";
 try{
  const page=await browser.newPage({viewport:{width:1280,height:1000}});
- await page.goto(base);await page.getByLabel('账号',{exact:true}).fill('teacher_a');await page.getByLabel('密码',{exact:true}).fill(process.env.SEED_TEACHER_A_PASSWORD);await page.getByRole('button',{name:'登录',exact:true}).click();await page.getByRole('heading',{name:'班级知识库',exact:true}).waitFor();
+ await page.goto(base);await page.getByLabel('账号',{exact:true}).fill('teacher_a');await page.getByLabel('密码',{exact:true}).fill(process.env.SEED_TEACHER_A_PASSWORD);await page.getByRole('button',{name:'登录',exact:true}).click();await page.getByRole('heading',{name:'工作台',exact:true}).waitFor();
+ await page.getByRole('navigation',{name:'教学功能'}).getByRole('button',{name:'班级知识库',exact:true}).click();await page.getByRole('heading',{name:'班级知识库',exact:true}).waitFor();
  await page.screenshot({path:dir+'/knowledge.png',fullPage:true});
  const login=await page.request.post(base+'/api/auth/login',{data:{username:'teacher_a',password:process.env.SEED_TEACHER_A_PASSWORD}});const token=(await login.json()).data.access_token;
  const h={Authorization:'Bearer '+token};const key='xss-'+Date.now();

@@ -20,8 +20,18 @@ var assignmentSchema string
 //go:embed correction-rework-schema.sql
 var correctionReworkSchema string
 
+//go:embed math-grading-schema.sql
+var mathGradingSchema string
+
+//go:embed assignment-comments-schema.sql
+var assignmentCommentsSchema string
+
+//go:embed correction-decisions-schema.sql
+var correctionDecisionsSchema string
+
 func (m *MySQL) Migrate(ctx context.Context, credentials domain.Credentials, seedPasswords map[string]string) error {
-	for _, q := range strings.Split(platformSchema+"\n"+assignmentSchema+"\n"+correctionReworkSchema, ";") {
+	schema := strings.Join([]string{platformSchema, assignmentSchema, correctionReworkSchema, mathGradingSchema, assignmentCommentsSchema, correctionDecisionsSchema}, "\n")
+	for _, q := range strings.Split(schema, ";") {
 		if strings.TrimSpace(q) != "" {
 			if _, e := m.db.ExecContext(ctx, q); e != nil {
 				return errors.New("platform migration unavailable")

@@ -8,6 +8,11 @@ from datetime import datetime, timedelta, timezone
 from urllib.request import urlopen
 from uuid import uuid4
 
+from assignment_comment_cases import verify_assignment_comments
+from correction_regrade_cases import verify_correction_regrade
+from math_grading_cases import verify_math_grading
+from worklist_cases import verify_worklists
+
 
 def run(api):
     teacher = api.login('teacher_a')
@@ -187,6 +192,10 @@ def run(api):
                 'review_rolled_back_when_audit_unavailable': True, 'same_class_peer_denied': True,
                 'cross_class_denied': True, 'distinct_mistakes_after_retry': 1, 'hint': hint_evidence,
                 'correction_rework': {'history_rows': 1,'confirmed_round': 2,'return_audit_rollback': True,'concurrent_return_confirm_one_winner': True}}
+    evidence['math_grading'] = verify_math_grading(api, teacher, student, other_student)
+    evidence['assignment_comments'] = verify_assignment_comments(api, teacher, student, other_teacher, fixture_metrics)
+    evidence['worklists'] = verify_worklists(api, teacher, student, other_teacher, other_student)
+    evidence['correction_regrade'] = verify_correction_regrade(api, teacher, student, other_student)
     (output/'assignment-evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 
 def fixture_metrics():

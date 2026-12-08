@@ -32,7 +32,20 @@ func (s Assignments) Create(ctx context.Context, u domain.Identity, d domain.Ass
 	for i := range d.Questions {
 		q := &d.Questions[i]
 		q.Prompt, q.Rubric = strings.TrimSpace(q.Prompt), strings.TrimSpace(q.Rubric)
-		if !validAssignmentText(q.Prompt, 1, 2000) || !validAssignmentText(q.Rubric, 1, 1000) {
+		if !validAssignmentText(q.Prompt, 1, 2000) || !validAssignmentText(q.Rubric, 0, 1000) {
+			return domain.Assignment{}, domain.ErrInvalid
+		}
+		switch q.GradingMode {
+		case "", "manual":
+			if q.Rubric == "" || q.ExpectedAnswer != "" {
+				return domain.Assignment{}, domain.ErrInvalid
+			}
+		case mathExact:
+			q.ExpectedAnswer = strings.TrimSpace(q.ExpectedAnswer)
+			if _, ok := parseMathAnswer(q.ExpectedAnswer); !ok {
+				return domain.Assignment{}, domain.ErrInvalid
+			}
+		default:
 			return domain.Assignment{}, domain.ErrInvalid
 		}
 	}
@@ -59,14 +72,14 @@ func (s Assignments) Submit(ctx context.Context, u domain.Identity, id string, a
 			return domain.Submission{}, domain.ErrInvalid
 		}
 	}
-	return s.Store.SubmitAssignment(ctx, u, id, answers, a)
+	return s.Store.SubmitAssignment(ctx, u, id, answers, gradeMath, a)
 }
 
-func (s Assignments) Review(ctx context.Context, u domain.Identity, id string, marks []domain.Mark, a domain.Audit) error {
+func (s Assignments) Review(ctx context.Context, u domain.Identity, id string, marks []domain.Mark, comments []string, a domain.Audit) error {
 	if u.Role != "teacher" {
 		return domain.ErrForbidden
 	}
-	if len(marks) < 1 || len(marks) > 10 {
+	if len(marks) < 1 || len(marks) > 10 || (comments != nil && !normalizeAssignmentComments(comments, len(marks))) {
 		return domain.ErrInvalid
 	}
 	for i := range marks {
@@ -78,18 +91,28 @@ func (s Assignments) Review(ctx context.Context, u domain.Identity, id string, m
 			return domain.ErrInvalid
 		}
 	}
-	return s.Store.ReviewSubmission(ctx, u, id, marks, a)
+	return s.Store.ReviewSubmission(ctx, u, id, marks, comments, a)
 }
 
-func (s Assignments) Correct(ctx context.Context, u domain.Identity, id string, number, round int, answer string, a domain.Audit) error {
+func (s Assignments) PublishComments(ctx context.Context, u domain.Identity, id string, revision int, comments []string, a domain.Audit) (int, error) {
+	if u.Role != "teacher" {
+		return 0, domain.ErrForbidden
+	}
+	if revision < 0 || !normalizeAssignmentComments(comments, len(comments)) {
+		return 0, domain.ErrInvalid
+	}
+	return s.Store.PublishAssignmentComments(ctx, u, id, revision, comments, a)
+}
+
+func (s Assignments) Correct(ctx context.Context, u domain.Identity, id string, number, round int, answer string, a domain.Audit) (domain.CorrectionOutcome, error) {
 	if u.Role != "student" {
-		return domain.ErrForbidden
+		return "", domain.ErrForbidden
 	}
 	answer = strings.TrimSpace(answer)
 	if !validCorrectionRound(number, round) || !validAssignmentText(answer, 1, 4000) {
-		return domain.ErrInvalid
+		return "", domain.ErrInvalid
 	}
-	return s.Store.CorrectSubmission(ctx, u, id, number, round, answer, a)
+	return s.Store.CorrectSubmission(ctx, u, id, number, round, answer, gradeCorrection, a)
 }
 
 func (s Assignments) Confirm(ctx context.Context, u domain.Identity, id string, number, round int, a domain.Audit) error {

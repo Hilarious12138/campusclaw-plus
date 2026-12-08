@@ -17,17 +17,18 @@ import (
 )
 
 type Platform struct {
-	AIEnabled       bool
-	Log             *slog.Logger
-	Auth            service.Auth
-	Origin          string
-	Resources       service.Resources
-	Materials       service.Materials
-	Assignments     service.Assignments
-	CorrectionHints service.CorrectionHints
-	Retrieval       service.Retrieval
-	MCP             service.MCP
-	Conversations   service.Conversations
+	AIEnabled          bool
+	Log                *slog.Logger
+	Auth               service.Auth
+	Origin             string
+	Resources          service.Resources
+	Materials          service.Materials
+	Assignments        service.Assignments
+	CorrectionHints    service.CorrectionHints
+	AssignmentComments service.AssignmentComments
+	Retrieval          service.Retrieval
+	MCP                service.MCP
+	Conversations      service.Conversations
 }
 
 func statusFor(e error) (int, string) {
@@ -90,6 +91,7 @@ func (p *Platform) serve(w http.ResponseWriter, r *http.Request, id string) bool
 	ai := strings.HasPrefix(r.URL.Path, "/api/mcp/") || r.URL.Path == "/api/conversations" || strings.HasPrefix(r.URL.Path, "/api/conversations/") || r.URL.Path == "/api/skills/import"
 	assignments := assignmentRoute(parts)
 	hint := assignments && len(parts) == 6 && parts[5] == "hint"
+	commentDraft := assignments && len(parts) == 4 && parts[1] == "submissions" && parts[3] == "comment-draft"
 	business = business || ai || assignments
 	known = known || kind != "" || business
 	if !known {
@@ -151,22 +153,16 @@ func (p *Platform) serve(w http.ResponseWriter, r *http.Request, id string) bool
 			event.ActorID, event.ClassID = u.ID, u.ClassID
 			event.HTTPStatus, event.Outcome = 200, "OK"
 			data, e = p.assignment(w, r, u, event, parts)
-			audited = e == nil && r.Method != http.MethodGet && !hint
-			if hint && assignmentResourceID.MatchString(parts[2]) {
+			audited = e == nil && r.Method != http.MethodGet && !hint && !commentDraft
+			if (hint || commentDraft) && assignmentResourceID.MatchString(parts[2]) {
 				event.ObjectType, event.ObjectID = "submission", parts[2]
-				usage := map[string]any{"model": p.CorrectionHints.Name, "prompt_version": service.CorrectionHintVersion, "total_tokens": "unknown"}
-				if result, ok := data.(service.CorrectionHint); ok && result.Usage != nil {
-					usage["prompt_tokens"] = result.Usage.Input
-					usage["completion_tokens"] = result.Usage.Output
-					usage["total_tokens"] = result.Usage.Total
-					if result.Usage.CacheHit != nil {
-						usage["prompt_cache_hit_tokens"] = *result.Usage.CacheHit
-					}
-					if result.Usage.CacheMiss != nil {
-						usage["prompt_cache_miss_tokens"] = *result.Usage.CacheMiss
-					}
+				if commentDraft {
+					result, _ := data.(service.AssignmentCommentDraft)
+					event.Usage = usageForModel(p.AssignmentComments.Name, service.AssignmentCommentVersion, result.Usage)
+				} else {
+					result, _ := data.(service.CorrectionHint)
+					event.Usage = usageForModel(p.CorrectionHints.Name, service.CorrectionHintVersion, result.Usage)
 				}
-				event.Usage = usage
 			}
 		} else if ai {
 			data, e, audited, responseStatus = p.ai(w, r, u, event)
@@ -235,7 +231,10 @@ func (p *Platform) serve(w http.ResponseWriter, r *http.Request, id string) bool
 				var token string
 				token, u, e = p.Auth.Login(r.Context(), b.Username, b.Password, host)
 				if e == nil {
-					data = map[string]any{"access_token": token, "token_type": "Bearer", "expires_in": 1800, "user": u, "features": map[string]bool{"ai_enabled": p.AIEnabled, "correction_hint_enabled": p.CorrectionHints.Model != nil}}
+					data = map[string]any{"access_token": token, "token_type": "Bearer", "expires_in": 1800, "user": u, "features": map[string]bool{
+						"ai_enabled": p.AIEnabled, "correction_hint_enabled": p.CorrectionHints.Model != nil,
+						"assignment_comments_enabled": u.Role == "teacher" && p.AssignmentComments.Model != nil,
+					}}
 				}
 			}
 		case "/api/me":
@@ -289,6 +288,23 @@ func (p *Platform) serve(w http.ResponseWriter, r *http.Request, id string) bool
 	_ = json.NewEncoder(w).Encode(out)
 	return true
 }
+
+func usageForModel(model, version string, tokens *domain.ChatUsage) map[string]any {
+	usage := map[string]any{"model": model, "prompt_version": version, "total_tokens": "unknown"}
+	if tokens != nil {
+		usage["prompt_tokens"] = tokens.Input
+		usage["completion_tokens"] = tokens.Output
+		usage["total_tokens"] = tokens.Total
+		if tokens.CacheHit != nil {
+			usage["prompt_cache_hit_tokens"] = *tokens.CacheHit
+		}
+		if tokens.CacheMiss != nil {
+			usage["prompt_cache_miss_tokens"] = *tokens.CacheMiss
+		}
+	}
+	return usage
+}
+
 func auditFilter(r *http.Request) (domain.AuditFilter, error) {
 	f := domain.AuditFilter{Limit: 20}
 	v := r.URL.Query()

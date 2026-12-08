@@ -63,6 +63,11 @@ func run(logger *slog.Logger) error {
 	platform.MCP = service.MCP{Store: db, Remote: repository.MCPRemote{AllowedURLs: strings.Split(c.MCPAllowed, ","), Token: c.MCPToken}}
 	platform.Conversations = service.Conversations{Store: db, Resources: db, MCP: db, Remote: platform.MCP.Remote, Audit: db, Retrieval: platform.Retrieval, Model: repository.ChatModel{BaseURL: c.ChatURL, APIKey: c.ChatKey, Model: c.ChatModel}}
 	platform.CorrectionHints = service.CorrectionHints{Submissions: db, Sources: db}
+	platform.AssignmentComments = service.AssignmentComments{Submissions: db}
+	if c.AIEnabled || c.CorrectionHintEnabled {
+		platform.AssignmentComments.Model = repository.ChatModel{BaseURL: c.ChatURL, APIKey: c.ChatKey, Model: c.ChatModel, MaxTokens: service.AssignmentCommentTokens}
+		platform.AssignmentComments.Name = c.ChatModel
+	}
 	if c.CorrectionHintEnabled {
 		platform.CorrectionHints.Model = repository.ChatModel{BaseURL: c.ChatURL, APIKey: c.ChatKey, Model: c.ChatModel, MaxTokens: service.CorrectionHintTokens}
 		platform.CorrectionHints.Name = c.ChatModel

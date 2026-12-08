@@ -34,8 +34,8 @@ if(phase==='checks'){
   }finally{await browser.close();}return 'Real Linux Chromium; empty/loading/error responses injected for UI, real DB failure separate';
  });
  }else if(phase==='business'){
- await test('B01','业务接口与数据库一致性','认证/材料/检索/流式/MCP/作业/错题及审计回滚用例全部通过',()=>cmd('python3',['apitest/run_all.py'],'/work',240000));
- await test('B02','真实浏览器业务与XSS','DOM转义、内存令牌、作业到错题本与业务截图',()=>cmd('node',['apitest/browser.mjs'],'/work',120000));
+ await test('B01','业务接口与数据库一致性','认证、知识库、流式对话、MCP、待办题数、教师评语、自动复判、错题分类计数和审计回滚',()=>cmd('python3',['apitest/run_all.py'],'/work',240000));
+ await test('B02','真实浏览器业务与XSS','DOM转义、内存令牌、师生监测和待办题数、生成评语、自动订正、错题标签计数和历史',()=>cmd('node',['apitest/browser.mjs'],'/work',120000));
  await test('B03','安全扫描红绿证据','人工fixture阻断非零，删除后扫描通过；与真实泄露区分',()=>{const result=cmd('python3',['scripts/gate-evidence.py']);fs.copyFileSync('/work/reports/gate-red-green.md',path.join(dir,'gate-red-green.md'));return result;});
  }else if(phase==='concurrency'){
  await test('B04','并发与旧租约隔离','20并发同键只建一任务，旧worker提交被拒、新worker只生效一份',()=>{const prev=process.env.PLUS_INTEGRATION;process.env.PLUS_INTEGRATION='1';try{return cmd('go',['test','-run','TestTaskConcurrencyAndFencing','-count=1','./internal/repository'],'/work/backend',90000);}finally{if(prev===undefined)delete process.env.PLUS_INTEGRATION;else process.env.PLUS_INTEGRATION=prev;}});
@@ -61,7 +61,7 @@ if(phase==='checks'){
  const failure=all.some(r=>r.status!=='passed');let sha='unavailable';try{sha=cmd('git',['rev-parse','HEAD']).trim();}catch{}
  // The grader build excludes all report artifacts, including tracked summaries.
  let dirty=true;try{dirty=cmd('git',['status','--porcelain','--','.',':(exclude)reports']).trim()!=='';}catch{}
- const report={source_dirty:dirty,project:'CampusClaw Plus',created_at:new Date().toISOString(),source_commit:sha,environment:{os:process.platform,arch:process.arch,node:process.version,browser:'Linux Chromium in Docker'},scope:'Platform foundation, class-scoped business/security, async, manual assignment feedback and mistake book; embedding/chat use fixtures',status:failure?'failed':'passed',counts:{passed:all.filter(r=>r.status==='passed').length,failed:all.filter(r=>r.status==='failed').length,blocked:all.filter(r=>r.status==='blocked').length},checks:all,not_applicable:['真实外部模型/嵌入未配置验证，测试使用明确fixture；AI 批阅及模型评分安全实验待完成','独立人类同伴评审，不能由自动报告替代']};
+ const report={source_dirty:dirty,project:'CampusClaw Plus',created_at:new Date().toISOString(),source_commit:sha,environment:{os:process.platform,arch:process.arch,node:process.version,browser:'Linux Chromium in Docker'},scope:'Platform foundation, class-scoped business/security, async, manual feedback, exact math grading and mistake book; embedding/chat use fixtures',status:failure?'failed':'passed',counts:{passed:all.filter(r=>r.status==='passed').length,failed:all.filter(r=>r.status==='failed').length,blocked:all.filter(r=>r.status==='blocked').length},checks:all,not_applicable:['真实外部模型与嵌入效果由独立联调验证，容器验收使用替身','独立人类同伴评审，不能由自动报告替代']};
  fs.writeFileSync(path.join(dir,'report.json'),redact(JSON.stringify(report,null,2)));
  const e=v=>redact(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
  const images=['homepage.png','error.png','knowledge.png','xss-escaped.png','conversation.png','mcp.png','audit.png','assignment-published.png','assignment-review.png','mistake-book.png','correction-hint.png','correction-return.png'].filter(f=>fs.existsSync(path.join(dir,f))).map(f=>`<h2>${e(f)}</h2><img alt="${e(f)}" src="data:image/png;base64,${fs.readFileSync(path.join(dir,f)).toString('base64')}">`).join('');

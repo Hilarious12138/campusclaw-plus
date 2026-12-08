@@ -4478,12 +4478,25 @@
                           "type": "string"
                         },
                         "rubric": {
-                          "type": "string"
+                          "type": "string",
+                          "description": "手动批改必填。数学自动批改可省略。"
+                        },
+                        "grading_mode": {
+                          "type": "string",
+                          "enum": [
+                            "manual",
+                            "math_exact"
+                          ],
+                          "default": "manual"
+                        },
+                        "expected_answer": {
+                          "type": "string",
+                          "maxLength": 64,
+                          "description": "数学自动批改必填。支持整数、小数、分数或 x=3 等单变量答案。仅教师可读。"
                         }
                       },
                       "required": [
-                        "prompt",
-                        "rubric"
+                        "prompt"
                       ],
                       "additionalProperties": false
                     },
@@ -4504,9 +4517,308 @@
         }
       }
     },
+    "/api/assignments/worklist": {
+      "get": {
+        "summary": "师生待办。教师查看本班待批阅与待批复答卷，学生查看本人尚未提交的开放作业",
+        "tags": [
+          "assignments"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "request_id": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "to_review": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "assignment_id": {
+                                "type": "string"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "due_at": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "submission_id": {
+                                "type": "string"
+                              },
+                              "student": {
+                                "type": "string"
+                              },
+                              "question_count": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "description": "该条待办中尚待人工批阅、批复或提交的题数。待批阅已扣除系统已判分的题。"
+                              },
+                              "correction_count": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "description": "待批复队列的旧版题数字段。"
+                              }
+                            },
+                            "required": [
+                              "assignment_id",
+                              "title",
+                              "due_at",
+                              "question_count"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "to_review_total": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "description": "符合当前身份条件的总份数，不受分页限制。"
+                        },
+                        "to_review_question_total": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "description": "符合当前身份条件的全部待办题数，不受分页限制。"
+                        },
+                        "to_confirm": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "assignment_id": {
+                                "type": "string"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "due_at": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "submission_id": {
+                                "type": "string"
+                              },
+                              "student": {
+                                "type": "string"
+                              },
+                              "question_count": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "description": "该条待办中尚待人工批阅、批复或提交的题数。待批阅已扣除系统已判分的题。"
+                              },
+                              "correction_count": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "description": "待批复队列的旧版题数字段。"
+                              }
+                            },
+                            "required": [
+                              "assignment_id",
+                              "title",
+                              "due_at",
+                              "question_count"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "to_confirm_total": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "description": "符合当前身份条件的总份数，不受分页限制。"
+                        },
+                        "to_confirm_question_total": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "description": "符合当前身份条件的全部待办题数，不受分页限制。"
+                        },
+                        "to_submit": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "assignment_id": {
+                                "type": "string"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "due_at": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "submission_id": {
+                                "type": "string"
+                              },
+                              "student": {
+                                "type": "string"
+                              },
+                              "question_count": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "description": "该条待办中尚待人工批阅、批复或提交的题数。待批阅已扣除系统已判分的题。"
+                              },
+                              "correction_count": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "description": "待批复队列的旧版题数字段。"
+                              }
+                            },
+                            "required": [
+                              "assignment_id",
+                              "title",
+                              "due_at",
+                              "question_count"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "to_submit_total": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "description": "符合当前身份条件的总份数，不受分页限制。"
+                        },
+                        "to_submit_question_total": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "description": "符合当前身份条件的全部待办题数，不受分页限制。"
+                        }
+                      },
+                      "required": [
+                        "to_review",
+                        "to_review_total",
+                        "to_review_question_total",
+                        "to_confirm",
+                        "to_confirm_total",
+                        "to_confirm_question_total",
+                        "to_submit",
+                        "to_submit_total",
+                        "to_submit_question_total"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "request_id",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_ARGUMENT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "DEPENDENCY_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000
+            }
+          }
+        ]
+      }
+    },
     "/api/assignments/{id}": {
       "get": {
-        "summary": "本班作业详情",
+        "summary": "本班作业详情，学生响应省略 expected_answer",
         "tags": [
           "assignments"
         ],
@@ -4837,7 +5149,7 @@
         ]
       },
       "post": {
-        "summary": "学生提交原答案，相同内容安全重放",
+        "summary": "学生提交原答案。全部可自动判定时同步发布反馈，相同内容安全重放",
         "tags": [
           "assignments"
         ],
@@ -4966,7 +5278,7 @@
     },
     "/api/submissions/{id}": {
       "get": {
-        "summary": "原答案与已发布反馈详情",
+        "summary": "原答案与已发布反馈。教师可查看待批阅答卷的 suggested_marks。已发布教师评语在 teacher_comment，comment_revision 为当前发布版本",
         "tags": [
           "submissions"
         ],
@@ -5069,9 +5381,251 @@
         ]
       }
     },
+    "/api/submissions/{id}/comment-draft": {
+      "post": {
+        "summary": "教师用已配置的对话模型生成逐题评语草稿，无请求体。data.comments 为逐题文本，草稿只返回给当前教师",
+        "tags": [
+          "submissions"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_ARGUMENT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "DEPENDENCY_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/submissions/{id}/comments": {
+      "post": {
+        "summary": "教师为已批阅答卷发布评语。使用 data.revision 返回最新版本，版本冲突返回 409",
+        "tags": [
+          "submissions"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_ARGUMENT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "DEPENDENCY_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "revision": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "comments": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 300
+                    },
+                    "minItems": 1,
+                    "maxItems": 10,
+                    "description": "按题序排列，每题一条"
+                  }
+                },
+                "required": [
+                  "revision",
+                  "comments"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/submissions/{id}/review": {
       "post": {
-        "summary": "教师逐题发布反馈",
+        "summary": "教师按题序发布整份反馈，系统判分以服务端保存的结果为准",
         "tags": [
           "submissions"
         ],
@@ -5210,6 +5764,17 @@
                     },
                     "minItems": 1,
                     "maxItems": 10
+                  },
+                  "teacher_comments": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 300
+                    },
+                    "minItems": 1,
+                    "maxItems": 10,
+                    "description": "按题序排列，每题一条"
                   }
                 },
                 "required": [
@@ -5224,7 +5789,7 @@
     },
     "/api/submissions/{id}/questions/{number}/correction": {
       "post": {
-        "summary": "学生提交本人当前轮次的订正",
+        "summary": "学生提交本人当前轮次的订正，outcome 为 passed、returned 或 pending_review",
         "tags": [
           "submissions"
         ],
@@ -5759,7 +6324,7 @@
     },
     "/api/mistakes": {
       "get": {
-        "summary": "学生本人错题本与待订正数",
+        "summary": "学生本人错题本与分类计数。returned_once、returned_again 可区分当前退回次数",
         "tags": [
           "mistakes"
         ],
@@ -5774,7 +6339,82 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Envelope"
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "request_id": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          }
+                        },
+                        "pending": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "description": "学生本人全局待订正题数，包含首次待订正及退回待重做。"
+                        },
+                        "counts": {
+                          "type": "object",
+                          "properties": {
+                            "all": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "pending": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "submitted": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "returned_once": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "returned_again": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "confirmed": {
+                              "type": "integer",
+                              "minimum": 0
+                            }
+                          },
+                          "required": [
+                            "all",
+                            "pending",
+                            "submitted",
+                            "returned_once",
+                            "returned_again",
+                            "confirmed"
+                          ],
+                          "additionalProperties": false,
+                          "description": "六个标签在当前作业和错因条件下的题数，不受状态及分页限制。"
+                        }
+                      },
+                      "required": [
+                        "items",
+                        "pending",
+                        "counts"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "request_id",
+                    "data"
+                  ],
+                  "additionalProperties": false
                 }
               }
             }
@@ -5892,6 +6532,8 @@
                 "pending",
                 "submitted",
                 "returned",
+                "returned_once",
+                "returned_again",
                 "confirmed"
               ]
             }

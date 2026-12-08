@@ -58,16 +58,28 @@ func assignmentVisibility(u domain.Identity) string {
 	return " AND published_at IS NOT NULL"
 }
 
+func scanVisibleAssignment(row scanner, u domain.Identity) (domain.Assignment, error) {
+	a, err := scanAssignment(row)
+	if u.Role != "teacher" {
+		for i := range a.Questions {
+			a.Questions[i].ExpectedAnswer = ""
+		}
+	}
+	return a, err
+}
+
 func (m *MySQL) Assignments(ctx context.Context, u domain.Identity, page domain.Page) ([]domain.Assignment, error) {
 	rows, err := m.db.QueryContext(ctx, "SELECT "+assignmentFields+" FROM assignments WHERE class_id=?"+assignmentVisibility(u)+" ORDER BY created_at DESC,id DESC LIMIT ? OFFSET ?", u.ClassID, page.Limit, page.Offset)
 	if err != nil {
 		return nil, err
 	}
-	return collectRows(rows, scanAssignment)
+	return collectRows(rows, func(row scanner) (domain.Assignment, error) {
+		return scanVisibleAssignment(row, u)
+	})
 }
 
 func (m *MySQL) Assignment(ctx context.Context, u domain.Identity, id string) (domain.Assignment, error) {
-	return scanAssignment(m.db.QueryRowContext(ctx, "SELECT "+assignmentFields+" FROM assignments WHERE id=? AND class_id=?"+assignmentVisibility(u), id, u.ClassID))
+	return scanVisibleAssignment(m.db.QueryRowContext(ctx, "SELECT "+assignmentFields+" FROM assignments WHERE id=? AND class_id=?"+assignmentVisibility(u), id, u.ClassID), u)
 }
 
 func (m *MySQL) assignmentTx(ctx context.Context, fn func(*sql.Tx) error) error {
@@ -169,7 +181,7 @@ func (m *MySQL) Submissions(ctx context.Context, u domain.Identity, id string, p
 	return collectRows(rows, scanSubmission)
 }
 
-func (m *MySQL) SubmitAssignment(ctx context.Context, u domain.Identity, id string, answers []string, a domain.Audit) (domain.Submission, error) {
+func (m *MySQL) SubmitAssignment(ctx context.Context, u domain.Identity, id string, answers []string, grade domain.AssignmentGrader, a domain.Audit) (domain.Submission, error) {
 	var out domain.Submission
 	raw, err := json.Marshal(answers)
 	if err != nil {
@@ -211,6 +223,9 @@ func (m *MySQL) SubmitAssignment(ctx context.Context, u domain.Identity, id stri
 		}
 		if n != 1 {
 			return domain.ErrConflict
+		}
+		if err := saveAutomaticMarks(ctx, tx, u, sid, grade(ass.Questions, answers)); err != nil {
+			return err
 		}
 		out, err = scanSubmission(tx.QueryRowContext(ctx, "SELECT "+submissionFields+" FROM assignment_submissions s JOIN users u ON u.id=s.created_by WHERE s.id=? AND s.class_id=? AND s.created_by=?", sid, u.ClassID, u.ID))
 		if err != nil {

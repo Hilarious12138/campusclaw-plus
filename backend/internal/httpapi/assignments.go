@@ -23,7 +23,7 @@ func assignmentRoute(parts []string) bool {
 	case "assignments":
 		return len(parts) == 2 || len(parts) == 3 || (len(parts) == 4 && (parts[3] == "publish" || parts[3] == "submissions"))
 	case "submissions":
-		return len(parts) == 3 || (len(parts) == 4 && parts[3] == "review") ||
+		return len(parts) == 3 || (len(parts) == 4 && (parts[3] == "review" || parts[3] == "comments" || parts[3] == "comment-draft")) ||
 			(len(parts) == 6 && parts[3] == "questions" && (parts[5] == "correction" || parts[5] == "confirm" || parts[5] == "hint" || parts[5] == "return"))
 	default:
 		return false
@@ -62,7 +62,7 @@ func assignmentList(r *http.Request, mistakes bool) (domain.MistakeFilter, error
 			}
 			f.Reason = strings.TrimSpace(v[0])
 		case "status":
-			if !mistakes || (v[0] != "pending" && v[0] != "submitted" && v[0] != "confirmed" && v[0] != "returned") {
+			if !mistakes || (v[0] != "pending" && v[0] != "submitted" && v[0] != "confirmed" && v[0] != "returned" && v[0] != "returned_once" && v[0] != "returned_again") {
 				return f, domain.ErrInvalid
 			}
 			f.Status = v[0]
@@ -76,6 +76,16 @@ func assignmentList(r *http.Request, mistakes bool) (domain.MistakeFilter, error
 func (p *Platform) assignment(w http.ResponseWriter, r *http.Request, u domain.Identity, event domain.Audit, parts []string) (any, error) {
 	ctx := r.Context()
 	s := p.Assignments
+	if len(parts) == 3 && parts[1] == "assignments" && parts[2] == "worklist" {
+		if r.Method != http.MethodGet {
+			return nil, domain.ErrInvalid
+		}
+		filters, err := assignmentList(r, false)
+		if err != nil {
+			return nil, err
+		}
+		return s.Store.Worklist(ctx, u, filters.Page)
+	}
 	if len(parts) >= 3 && !assignmentResourceID.MatchString(parts[2]) {
 		return nil, domain.ErrNotFound
 	}
@@ -135,12 +145,31 @@ func (p *Platform) submissionAction(w http.ResponseWriter, r *http.Request, u do
 	switch {
 	case len(parts) == 3 && r.Method == http.MethodGet:
 		return s.Store.Submission(ctx, u, id)
-	case len(parts) == 4 && r.Method == http.MethodPost:
+	case len(parts) == 4 && parts[3] == "comment-draft" && r.Method == http.MethodPost:
+		if r.ContentLength != 0 {
+			return nil, domain.ErrInvalid
+		}
+		return p.AssignmentComments.Generate(ctx, u, id)
+	case len(parts) == 4 && parts[3] == "comments" && r.Method == http.MethodPost:
+		var body struct {
+			Revision *int     `json:"revision"`
+			Comments []string `json:"comments"`
+		}
+		if err := decode(w, r, &body, 32768); err != nil {
+			return nil, err
+		}
+		if body.Revision == nil {
+			return nil, domain.ErrInvalid
+		}
+		revision, err := s.PublishComments(ctx, u, id, *body.Revision, body.Comments, event)
+		return map[string]int{"revision": revision}, err
+	case len(parts) == 4 && parts[3] == "review" && r.Method == http.MethodPost:
 		var body struct {
 			Marks []struct {
 				domain.Mark
 				Score *int `json:"score"`
 			} `json:"marks"`
+			TeacherComments []string `json:"teacher_comments"`
 		}
 		if err := decode(w, r, &body, 512<<10); err != nil {
 			return nil, err
@@ -153,7 +182,7 @@ func (p *Platform) submissionAction(w http.ResponseWriter, r *http.Request, u do
 			item.Mark.Score = *item.Score
 			marks = append(marks, item.Mark)
 		}
-		return map[string]bool{"published": true}, s.Review(ctx, u, id, marks, event)
+		return map[string]bool{"published": true}, s.Review(ctx, u, id, marks, body.TeacherComments, event)
 	case len(parts) == 6 && r.Method == http.MethodPost:
 		n, err := strconv.Atoi(parts[4])
 		if err != nil || strconv.Itoa(n) != parts[4] {
@@ -193,7 +222,11 @@ func (p *Platform) submissionAction(w http.ResponseWriter, r *http.Request, u do
 			if err := decode(w, r, &body, 32768); err != nil {
 				return nil, err
 			}
-			return map[string]bool{"submitted": true}, s.Correct(ctx, u, id, n, body.Round, body.Answer, event)
+			outcome, err := s.Correct(ctx, u, id, n, body.Round, body.Answer, event)
+			return struct {
+				Submitted bool                     `json:"submitted"`
+				Outcome   domain.CorrectionOutcome `json:"outcome"`
+			}{Submitted: err == nil, Outcome: outcome}, err
 		}
 	}
 	return nil, domain.ErrInvalid

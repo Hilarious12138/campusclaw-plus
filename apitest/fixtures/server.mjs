@@ -12,8 +12,25 @@ http.createServer(async(req,res)=>{let raw='';for await(const b of req){raw+=b;i
  if(req.url==='/v1/embeddings'){calls++;await new Promise(r=>setTimeout(r,delay));if(mode==='permanent'){json(401,{error:'controlled fixture credential error'});return;}if(mode==='fail'){json(429,{error:'controlled fixture failure'});return;}json(200,{data:b.input.map((s,index)=>({index,embedding:embedding(s)}))});return;}
  if(req.url==='/v1/chat/completions'){chatCalls++;lastChat=b;
   const hint=b.max_tokens===200;
+  const assignmentComments=b.max_tokens===1000;
   if(hint&&mode==='hint-fail'){json(429,{error:'controlled fixture rate limit'});return;}
   if(hint&&mode==='hint-malformed'){res.writeHead(200,{'Content-Type':'text/event-stream'});res.end('data: invalid\n\n');return;}
+  if (assignmentComments) {
+    if (mode==='comment-fail') {json(429,{error:'controlled fixture rate limit'});return;}
+    let questions;
+    try {questions=JSON.parse(b.messages[1].content).questions;}
+    catch {json(400,{error:'invalid comment fixture request'});return;}
+    if (!Array.isArray(questions) || questions.length===0) {json(400,{error:'missing questions'});return;}
+    const comments=questions.map((_,i)=>`第 ${i+1} 题可回顾计算步骤，再做一次验算。`);
+    if (mode==='comment-wrong-count') comments.pop();
+    const data=mode==='comment-malformed'?'无法解析的评语':JSON.stringify(comments);
+    res.writeHead(200,{'Content-Type':'text/event-stream'});
+    const writeFrame=frame=>res.write('data: '+JSON.stringify(frame)+'\n\n');
+    for (const content of [data.slice(0,3),data.slice(3)]) writeFrame({choices:[{delta:{content}}]});
+    writeFrame({choices:[],usage:{prompt_tokens:50,completion_tokens:30,total_tokens:80}});
+    res.end('data: [DONE]\n\n');
+    return;
+  }
   const pieces=hint?['去括号时，', '检查括号里的每一项是否都乘以括号外的数。']:['请先确认已知条件，','再检查下一步的依据。','[1]'];
   res.writeHead(200,{'Content-Type':'text/event-stream'});for(const s of pieces){res.write('data: '+JSON.stringify({choices:[{delta:{content:s}}]})+'\n\n');await new Promise(r=>setTimeout(r,30));}res.end('data: [DONE]\n\n');return;}
  json(404,{error:'fixture path not found'});

@@ -28,12 +28,12 @@ export function CorrectionHint({token,submission,number}:{token:string;submissio
   }
 
   return <div>
-    {result?.status!=='ready'&&<button type="button" disabled={loading} onClick={()=>void generate()}>
+    {result?.status!=='ready'&&<button className="button-quiet hint-action" type="button" disabled={loading} onClick={()=>void generate()}>
       {loading?'正在找依据并生成提示…':error?'重试订正提示':'给我一个订正提示'}
     </button>}
     {error&&<p role="alert">{error}</p>}
     {result?.status==='no_evidence'&&<p role="status">本班讲义中未找到相关依据，可先参考教师评语。</p>}
-    {result?.status==='ready'&&<div className="feedback-source" role="status">
+    {result?.status==='ready'&&<div className="feedback-source hint-result" role="status">
       <strong>{result.fixture?'订正提示（测试替身）':'AI 订正提示'}</strong>
       <p>{result.hint}</p>
       <details>
