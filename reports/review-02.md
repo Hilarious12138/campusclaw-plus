@@ -1,7 +1,11 @@
-# AI辅助代码复核
+# 异步处理超时与重复投递复核
 
-验证时间：2026-11-07（Asia/Shanghai）；受验代码：`717c14c569c67b8e02426a995159de0ee5f5d7c3`。
+| 项目 | 证据 |
+|---|---|
+| 手段 | Codex 按后端与测试规则读代码，对照 30 秒嵌入延迟与重复投递用例。使用 `make check` 复验。 |
+| 对象 | 嵌入 HTTP 客户端 `backend/internal/repository/index.go`、消费者 `backend/internal/repository/rabbit.go` 和验收 A01。 |
+| 判据 | 响应头时限与已配置的请求总时限一致。已落库的消息被重投时应确认消费，结果仍只有一份。 |
+| 初次发现 | 客户端独立的响应头时限可在 30 秒模拟嵌入完成前结束请求。消费者对已处理的重投仍等待人为配置的 ACK 延迟。 |
+| 修复与复验 | `726259b` 对齐两项超时，重复投递跳过测试延迟，并新增客户端超时单测。2026-11-07 的 `717c14c5` 以 Linux arm64 Docker 执行 `make check` 退出 0，A01 两组均通过。 |
 
-`make check`退出0，Docker Linux arm64独立环境22/22通过。MySQL、RabbitMQ、Qdrant、MCP及Chromium为真实容器；对话与嵌入为明确标注的测试替身。真实AI、评分、独立人类评审、异机复验未完成。原始HTML/JSON与截图在本地`reports/acceptance-20261106T163702Z-99671/`，不进入Git。
-
-按接口、服务、数据库、公共函数、错误、安全、性能拆读；重点核对班级来源、事务外调、租约fence、令牌与MCP结果边界。发现30秒延迟测试受HTTP头超时影响，已改总时限与头时限一致，并补回归；重复消息不再等待人为ACK延迟。此为AI辅助自审，不能代替独立人类交叉评审。
+MySQL、RabbitMQ 和 Chromium 为真实容器，嵌入延迟由测试替身控制。该记录属于 AI 辅助自审。参见 [后端规范](../.agents/rules/backend.md) 与 [异步性能记录](bench.md)。

@@ -17,15 +17,18 @@ import (
 )
 
 type Platform struct {
-	AIEnabled     bool
-	Log           *slog.Logger
-	Auth          service.Auth
-	Origin        string
-	Resources     service.Resources
-	Materials     service.Materials
-	Retrieval     service.Retrieval
-	MCP           service.MCP
-	Conversations service.Conversations
+	AIEnabled          bool
+	Log                *slog.Logger
+	Auth               service.Auth
+	Origin             string
+	Resources          service.Resources
+	Materials          service.Materials
+	Assignments        service.Assignments
+	CorrectionHints    service.CorrectionHints
+	AssignmentComments service.AssignmentComments
+	Retrieval          service.Retrieval
+	MCP                service.MCP
+	Conversations      service.Conversations
 }
 
 func statusFor(e error) (int, string) {
@@ -86,7 +89,10 @@ func (p *Platform) serve(w http.ResponseWriter, r *http.Request, id string) bool
 	known := r.URL.Path == "/api/auth/login" || r.URL.Path == "/api/auth/logout" || r.URL.Path == "/api/me" || r.URL.Path == "/api/audit-events"
 	business := r.URL.Path == "/api/materials" || strings.HasPrefix(r.URL.Path, "/api/materials/") || strings.HasPrefix(r.URL.Path, "/api/tasks/") || r.URL.Path == "/api/retrieval/search" || strings.HasPrefix(r.URL.Path, "/api/retrieval/chunks/")
 	ai := strings.HasPrefix(r.URL.Path, "/api/mcp/") || r.URL.Path == "/api/conversations" || strings.HasPrefix(r.URL.Path, "/api/conversations/") || r.URL.Path == "/api/skills/import"
-	business = business || ai
+	assignments := assignmentRoute(parts)
+	hint := assignments && len(parts) == 6 && parts[5] == "hint"
+	commentDraft := assignments && len(parts) == 4 && parts[1] == "submissions" && parts[3] == "comment-draft"
+	business = business || ai || assignments
 	known = known || kind != "" || business
 	if !known {
 		return false
@@ -101,6 +107,15 @@ func (p *Platform) serve(w http.ResponseWriter, r *http.Request, id string) bool
 		method = "POST"
 	}
 	event := domain.Audit{OccurredAt: start.UTC(), Operation: r.Method + " " + r.URL.Path, ObjectType: "identity", ObjectID: "", RequestID: id, Usage: "unknown"}
+	if assignments {
+		// Use a stable operation for malformed request paths as well as valid traffic.
+		event.Operation = r.Method + " /api/" + parts[1]
+		if len(parts) == 4 {
+			event.Operation += "/" + parts[3]
+		} else if len(parts) == 6 {
+			event.Operation += "/" + parts[5]
+		}
+	}
 	login := r.URL.Path == "/api/auth/login"
 	if !login {
 		h := r.Header.Values("Authorization")
@@ -121,7 +136,7 @@ func (p *Platform) serve(w http.ResponseWriter, r *http.Request, id string) bool
 	if e == nil && r.Method != "GET" && r.Header.Get("Origin") != "" && r.Header.Get("Origin") != p.Origin {
 		e = domain.ErrForbidden
 	}
-	if e == nil && r.URL.Path != "/api/audit-events" && r.URL.Path != "/api/materials" && r.URL.RawQuery != "" {
+	if e == nil && r.URL.Path != "/api/audit-events" && r.URL.Path != "/api/materials" && !assignments && r.URL.RawQuery != "" {
 		e = domain.ErrInvalid
 	}
 	audited := false
@@ -134,7 +149,22 @@ func (p *Platform) serve(w http.ResponseWriter, r *http.Request, id string) bool
 		}
 	}
 	if e == nil && business {
-		if ai {
+		if assignments {
+			event.ActorID, event.ClassID = u.ID, u.ClassID
+			event.HTTPStatus, event.Outcome = 200, "OK"
+			data, e = p.assignment(w, r, u, event, parts)
+			audited = e == nil && r.Method != http.MethodGet && !hint && !commentDraft
+			if (hint || commentDraft) && assignmentResourceID.MatchString(parts[2]) {
+				event.ObjectType, event.ObjectID = "submission", parts[2]
+				if commentDraft {
+					result, _ := data.(service.AssignmentCommentDraft)
+					event.Usage = usageForModel(p.AssignmentComments.Name, service.AssignmentCommentVersion, result.Usage)
+				} else {
+					result, _ := data.(service.CorrectionHint)
+					event.Usage = usageForModel(p.CorrectionHints.Name, service.CorrectionHintVersion, result.Usage)
+				}
+			}
+		} else if ai {
 			data, e, audited, responseStatus = p.ai(w, r, u, event)
 		} else {
 			data, e, audited, responseStatus = p.business(w, r, u, event)
@@ -201,7 +231,10 @@ func (p *Platform) serve(w http.ResponseWriter, r *http.Request, id string) bool
 				var token string
 				token, u, e = p.Auth.Login(r.Context(), b.Username, b.Password, host)
 				if e == nil {
-					data = map[string]any{"access_token": token, "token_type": "Bearer", "expires_in": 1800, "user": u, "features": map[string]bool{"ai_enabled": p.AIEnabled}}
+					data = map[string]any{"access_token": token, "token_type": "Bearer", "expires_in": 1800, "user": u, "features": map[string]bool{
+						"ai_enabled": p.AIEnabled, "correction_hint_enabled": p.CorrectionHints.Model != nil,
+						"assignment_comments_enabled": u.Role == "teacher" && p.AssignmentComments.Model != nil,
+					}}
 				}
 			}
 		case "/api/me":
@@ -255,6 +288,23 @@ func (p *Platform) serve(w http.ResponseWriter, r *http.Request, id string) bool
 	_ = json.NewEncoder(w).Encode(out)
 	return true
 }
+
+func usageForModel(model, version string, tokens *domain.ChatUsage) map[string]any {
+	usage := map[string]any{"model": model, "prompt_version": version, "total_tokens": "unknown"}
+	if tokens != nil {
+		usage["prompt_tokens"] = tokens.Input
+		usage["completion_tokens"] = tokens.Output
+		usage["total_tokens"] = tokens.Total
+		if tokens.CacheHit != nil {
+			usage["prompt_cache_hit_tokens"] = *tokens.CacheHit
+		}
+		if tokens.CacheMiss != nil {
+			usage["prompt_cache_miss_tokens"] = *tokens.CacheMiss
+		}
+	}
+	return usage
+}
+
 func auditFilter(r *http.Request) (domain.AuditFilter, error) {
 	f := domain.AuditFilter{Limit: 20}
 	v := r.URL.Query()

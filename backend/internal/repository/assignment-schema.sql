@@ -1,0 +1,51 @@
+CREATE TABLE IF NOT EXISTS assignments (
+ id CHAR(32) PRIMARY KEY,
+ class_id CHAR(32) NOT NULL,
+ created_by CHAR(32) NOT NULL,
+ title VARCHAR(100) NOT NULL,
+ due_at DATETIME(6) NOT NULL,
+ questions JSON NOT NULL,
+ published_at DATETIME(6) NULL,
+ created_at DATETIME(6) NOT NULL,
+ updated_at DATETIME(6) NOT NULL,
+ INDEX assignment_class_date(class_id,created_at,id),
+ INDEX assignment_visibility(class_id,published_at,id),
+ FOREIGN KEY(class_id) REFERENCES classes(id),
+ FOREIGN KEY(created_by) REFERENCES users(id)
+);
+CREATE TABLE IF NOT EXISTS assignment_submissions (
+ id CHAR(32) PRIMARY KEY,
+ class_id CHAR(32) NOT NULL,
+ assignment_id CHAR(32) NOT NULL,
+ created_by CHAR(32) NOT NULL,
+ answers JSON NOT NULL,
+ review_hash CHAR(64) NOT NULL DEFAULT '',
+ reviewed_at DATETIME(6) NULL,
+ created_at DATETIME(6) NOT NULL,
+ updated_at DATETIME(6) NOT NULL,
+ UNIQUE KEY one_submission(assignment_id,created_by),
+ INDEX submission_assignment(class_id,assignment_id,created_at,id),
+ INDEX submission_owner(class_id,created_by,created_at,id),
+ FOREIGN KEY(assignment_id) REFERENCES assignments(id),
+ FOREIGN KEY(created_by) REFERENCES users(id)
+);
+CREATE TABLE IF NOT EXISTS assignment_feedback (
+ submission_id CHAR(32) NOT NULL,
+ question_number TINYINT UNSIGNED NOT NULL,
+ score TINYINT UNSIGNED NOT NULL,
+ comment TEXT NOT NULL,
+ needs_correction BOOLEAN NOT NULL,
+ reason VARCHAR(200) NOT NULL,
+ chunk_id VARCHAR(36) NOT NULL,
+ correction TEXT NULL,
+ confirmed_at DATETIME(6) NULL,
+ confirmed_by CHAR(32) NULL,
+ class_id CHAR(32) NOT NULL,
+ created_by CHAR(32) NOT NULL,
+ created_at DATETIME(6) NOT NULL,
+ updated_at DATETIME(6) NOT NULL,
+ PRIMARY KEY(submission_id,question_number),
+ FOREIGN KEY(submission_id) REFERENCES assignment_submissions(id),
+ FOREIGN KEY(created_by) REFERENCES users(id),
+ FOREIGN KEY(confirmed_by) REFERENCES users(id)
+);

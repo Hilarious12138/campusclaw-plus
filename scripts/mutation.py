@@ -10,7 +10,7 @@ finally:p.unlink(missing_ok=True)
 p=root/'backend/internal/httpapi/handler.go';old=p.read_text()
 try:
  new=old.replace('reply(404, "NOT_FOUND",','reply(200, "OK",',1);assert new!=old;p.write_text(new)
- r=subprocess.run([os.environ.get('DOCKER_BIN','docker'),'run','--rm','-v',str(root/'backend')+':/work','-w','/work','-v','campusclaw-plus-go-cache:/go/pkg','-v','campusclaw-plus-go-build:/root/.cache/go-build','golang:1.27.3-alpine@sha256:d200d2dd76b03a99b52651fd1325aff7dcd35422c35c01bac56571b0507f3deb','go','test','./internal/httpapi','-run','TestFailurePathsS04S05S06S07','-count=1'],capture_output=True,text=True)
+ r=subprocess.run([os.environ.get('DOCKER_BIN','docker'),'run','--rm','-v',str(root/'backend')+':/work','-w','/work','-v','campusclaw-plus-go-cache:/go/pkg','-v','campusclaw-plus-go-build:/root/.cache/go-build','golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280','go','test','./internal/httpapi','-run','TestFailurePathsS04S05S06S07','-count=1'],capture_output=True,text=True)
  assert r.returncode!=0 and 'FAIL' in r.stdout,r.stdout+r.stderr
  print('unregistered API allowance correctly rejected by negative tests')
 finally:p.write_text(old)

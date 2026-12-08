@@ -39,8 +39,20 @@ type ChatMessage struct {
 	Role    string `json:"role"`
 	Content string `json:"content"`
 }
+type ChatUsage struct {
+	Input     int  `json:"prompt_tokens"`
+	Output    int  `json:"completion_tokens"`
+	Total     int  `json:"total_tokens"`
+	CacheHit  *int `json:"prompt_cache_hit_tokens,omitempty"`
+	CacheMiss *int `json:"prompt_cache_miss_tokens,omitempty"`
+}
+
 type ChatModel interface {
 	Stream(context.Context, []ChatMessage, func(string) error) error
+}
+
+type ChatModelWithUsage interface {
+	StreamWithUsage(context.Context, []ChatMessage, func(string) error) (*ChatUsage, error)
 }
 type Conversation struct {
 	ID        string    `json:"id"`

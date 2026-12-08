@@ -10,7 +10,7 @@ import (
 )
 
 type Config struct {
-	AIEnabled                                                                                     bool
+	AIEnabled, CorrectionHintEnabled                                                              bool
 	EmbeddingTimeoutSeconds                                                                       int
 	Environment, Version, HTTPAddr, DBAddr, DBName, DBUser, DBPassword                            string
 	BrokerAddr, BrokerUser, BrokerPassword, EmbeddingURL, EmbeddingKey, EmbeddingModel, QdrantURL string
@@ -71,9 +71,18 @@ func Load(get func(string) string) (Config, error) {
 	default:
 		return c, fmt.Errorf("required boolean config: AI_ENABLED")
 	}
+	switch get("CORRECTION_HINT_ENABLED") {
+	case "true":
+		c.CorrectionHintEnabled = true
+	case "", "false":
+	default:
+		return c, fmt.Errorf("invalid boolean config: CORRECTION_HINT_ENABLED")
+	}
 	for key, target := range map[string]*string{"EMBEDDING_BASE_URL": &c.EmbeddingURL, "EMBEDDING_API_KEY": &c.EmbeddingKey, "EMBEDDING_MODEL": &c.EmbeddingModel, "CHAT_BASE_URL": &c.ChatURL, "CHAT_API_KEY": &c.ChatKey, "CHAT_MODEL": &c.ChatModel} {
 		*target = get(key)
-		if c.AIEnabled && strings.TrimSpace(*target) == "" {
+		required := (strings.HasPrefix(key, "CHAT_") && (c.AIEnabled || c.CorrectionHintEnabled)) ||
+			(strings.HasPrefix(key, "EMBEDDING_") && c.AIEnabled)
+		if required && strings.TrimSpace(*target) == "" {
 			return c, fmt.Errorf("required config: %s", key)
 		}
 	}
@@ -92,6 +101,8 @@ func Load(get func(string) string) (Config, error) {
 	bases := map[string]string{"QDRANT_URL": c.QdrantURL}
 	if c.AIEnabled {
 		bases["EMBEDDING_BASE_URL"] = c.EmbeddingURL
+	}
+	if c.AIEnabled || c.CorrectionHintEnabled {
 		bases["CHAT_BASE_URL"] = c.ChatURL
 	}
 	for key, raw := range bases {

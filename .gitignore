@@ -10,8 +10,11 @@ reports/*
 !reports/risk-concurrency.md
 !reports/risk-transaction.md
 !reports/sec08-experiment.md
+!reports/review-01.md
+!reports/bench.md
 !reports/review-02.md
 !reports/review-03.md
+!reports/review-04.md
 !reports/retrospective.md
 !reports/security-fix-log.md
 !reports/gate-red-green.md

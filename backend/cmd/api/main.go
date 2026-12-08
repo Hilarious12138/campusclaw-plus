@@ -59,9 +59,21 @@ func run(logger *slog.Logger) error {
 	if c.AIEnabled {
 		indexClient = repository.InternalClient(time.Duration(c.EmbeddingTimeoutSeconds) * time.Second)
 	}
-	platform := &httpapi.Platform{AIEnabled: c.AIEnabled, Log: logger, Auth: auth, Origin: c.Origin, Resources: service.Resources{Store: db}, Materials: service.Materials{Store: db}, Retrieval: service.Retrieval{Store: db, Index: &repository.Index{EmbeddingURL: c.EmbeddingURL, EmbeddingKey: c.EmbeddingKey, EmbeddingModel: c.EmbeddingModel, Dimension: c.EmbeddingDim, QdrantURL: c.QdrantURL, Client: indexClient}}}
+	platform := &httpapi.Platform{AIEnabled: c.AIEnabled, Log: logger, Auth: auth, Origin: c.Origin, Resources: service.Resources{Store: db}, Materials: service.Materials{Store: db}, Assignments: service.Assignments{Store: db}, Retrieval: service.Retrieval{Store: db, Index: &repository.Index{EmbeddingURL: c.EmbeddingURL, EmbeddingKey: c.EmbeddingKey, EmbeddingModel: c.EmbeddingModel, Dimension: c.EmbeddingDim, QdrantURL: c.QdrantURL, Client: indexClient}}}
 	platform.MCP = service.MCP{Store: db, Remote: repository.MCPRemote{AllowedURLs: strings.Split(c.MCPAllowed, ","), Token: c.MCPToken}}
 	platform.Conversations = service.Conversations{Store: db, Resources: db, MCP: db, Remote: platform.MCP.Remote, Audit: db, Retrieval: platform.Retrieval, Model: repository.ChatModel{BaseURL: c.ChatURL, APIKey: c.ChatKey, Model: c.ChatModel}}
+	platform.CorrectionHints = service.CorrectionHints{Submissions: db, Sources: db}
+	platform.AssignmentComments = service.AssignmentComments{Submissions: db}
+	if c.AIEnabled || c.CorrectionHintEnabled {
+		platform.AssignmentComments.Model = repository.ChatModel{BaseURL: c.ChatURL, APIKey: c.ChatKey, Model: c.ChatModel, MaxTokens: service.AssignmentCommentTokens}
+		platform.AssignmentComments.Name = c.ChatModel
+	}
+	if c.CorrectionHintEnabled {
+		platform.CorrectionHints.Model = repository.ChatModel{BaseURL: c.ChatURL, APIKey: c.ChatKey, Model: c.ChatModel, MaxTokens: service.CorrectionHintTokens}
+		platform.CorrectionHints.Name = c.ChatModel
+		platform.CorrectionHints.Fixture = c.Environment == "test" && c.ChatModel == "fixture-only"
+	}
+
 	seedCtx, seedCancel := context.WithTimeout(context.Background(), 10*time.Second)
 	e = db.SeedApplications(seedCtx)
 	seedCancel()

@@ -22,6 +22,7 @@ services:
     build: {context: ., dockerfile: deploy/api.Dockerfile}
     environment: &platform-env
       AI_ENABLED: ${AI_ENABLED:?fill AI_ENABLED}
+      CORRECTION_HINT_ENABLED: ${CORRECTION_HINT_ENABLED:-false}
       EMBEDDING_TIMEOUT_SECONDS: ${EMBEDDING_TIMEOUT_SECONDS:-}
       CHAT_BASE_URL: ${CHAT_BASE_URL:-}
       CHAT_API_KEY: ${CHAT_API_KEY:-}
