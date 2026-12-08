@@ -1,13 +1,13 @@
 # CampusClaw Plus 项目报告
 
 <div class="report-meta">
-<p>个人项目 · 需求、开发与验收由同一维护者承担 · 2026 年 12 月 8 日</p>
-<p><a href="https://github.com/Hilarious12138/campusclaw-plus">GitHub 仓库</a> · <a href="https://github.com/Hilarious12138/campusclaw-plus/pull/12">交付 PR #12</a> · <a href="https://github.com/Hilarious12138/campusclaw-plus/tree/793650680738f38aced0a06b9a1f78ac3fc8d8ed">交付版本 7936506</a> · <a href="https://github.com/Hilarious12138/campusclaw-plus/tree/793650680738f38aced0a06b9a1f78ac3fc8d8ed/reports">支撑记录</a></p>
+<p>个人项目 · 需求、开发与验收由同一维护者承担 · 2026 年 12 月 9 日</p>
+<p><a href="https://github.com/Hilarious12138/campusclaw-plus">GitHub 仓库</a> · <a href="https://github.com/Hilarious12138/campusclaw-plus/pull/12">交付 PR #12</a> · <a href="https://github.com/Hilarious12138/campusclaw-plus/tree/81e56e1f3a6568156f1c23b8dc4811f77a4f5255">交付版本 81e56e1</a> · <a href="https://github.com/Hilarious12138/campusclaw-plus/tree/81e56e1f3a6568156f1c23b8dc4811f77a4f5255/reports">支撑记录</a></p>
 </div>
 
 ## 1. 一句话介绍
 
-CampusClaw Plus 帮助教师发布和批阅班级作业，让学生按本班讲义和教师反馈逐轮订正并回看记录。
+CampusClaw Plus 面向开展班级数学练习的教师和学生，解决教师难找待批作业与待确认订正、学生难查错因与讲义出处并继续订正的问题。
 
 ## 2. AI 写了什么
 
@@ -21,15 +21,19 @@ CampusClaw Plus 帮助教师发布和批阅班级作业，让学生按本班讲�
 - **验证编排** 串联测试、安全扫描与 Docker 验收。入口见 [Makefile](https://github.com/Hilarious12138/campusclaw-plus/blob/793650680738f38aced0a06b9a1f78ac3fc8d8ed/Makefile) 与 [check.yml](https://github.com/Hilarious12138/campusclaw-plus/blob/793650680738f38aced0a06b9a1f78ac3fc8d8ed/.github/workflows/check.yml)。
 - **部署说明** 交代启动、健康检查及复验。位置见 [README.md](https://github.com/Hilarious12138/campusclaw-plus/blob/793650680738f38aced0a06b9a1f78ac3fc8d8ed/README.md) 与 [部署文档](https://github.com/Hilarious12138/campusclaw-plus/blob/793650680738f38aced0a06b9a1f78ac3fc8d8ed/docs/deployment.md)。
 
-### 七类检查手段
+### 七类检查手段与判据
 
-**接口** B01 核对非法参数和状态码。**业务** B02 对照规约检查流转。**数据库** 注入故障查回滚，`EXPLAIN` 查索引。  
-**公共函数** Go 单测查时限和空配置。**错误处理** 模拟上游异常，核对 503 和调用数。  
-**安全** 复跑越权反例，扫描密钥与依赖。**性能** A01 检查入队 P95 是否低于 1 秒。
+**接口** B01 提交空题列表，须返回 400 和 `INVALID_ARGUMENT`，请求 ID 与响应头一致。\
+**业务** B02 用浏览器走发布、交卷、退回和重交，第二轮须可确认，首轮仍可查。\
+**数据库** B01 让审计写入失败，退回须返回 503，原订正保留，历史新增 0 行。\
+**公共函数** Go 单测校验数学判分，等值分数得满分，数值错误得 0 分，非法数式转人工。\
+**错误处理** B01 模拟模型限流和无效流，两种异常均须返回 503，各只调用一次。\
+**安全** B01 访问同一答卷，学生退回须返回 403，外班教师 404，本班教师可退回。\
+**性能** A01 在 10 秒和 30 秒嵌入延迟下各提交 20 次，两组入队 P95 均须低于 1 秒。
 
 ## 3. 审核记录
 
-Codex 对照规约自审，脚本复跑并核对数据库，维护者确认验收范围。独立人工交叉评审待完成。 [评审规则](https://github.com/Hilarious12138/campusclaw-plus/blob/793650680738f38aced0a06b9a1f78ac3fc8d8ed/.agents/rules/review.md)
+Codex 对照规约自审，脚本复跑并核对数据库，维护者确认业务判据。 [评审规则](https://github.com/Hilarious12138/campusclaw-plus/blob/81e56e1f3a6568156f1c23b8dc4811f77a4f5255/.agents/rules/review.md)
 
 ### 3.1 普通 HTTP 保存草稿
 
@@ -53,7 +57,7 @@ Codex 对照规约自审，脚本复跑并核对数据库，维护者确认验�
 
 ## 4. 高风险三查
 
-在交付版本 `7936506` 根目录运行 `sh scripts/integration.sh`，B01 在隔离 Docker 中复跑三项。结果位于 `reports/acceptance-*/api/assignment-evidence.json`。 [验收入口](https://github.com/Hilarious12138/campusclaw-plus/blob/793650680738f38aced0a06b9a1f78ac3fc8d8ed/scripts/integration.sh) · [B01 用例](https://github.com/Hilarious12138/campusclaw-plus/blob/793650680738f38aced0a06b9a1f78ac3fc8d8ed/apitest/cases/api/assignments/POST.py)
+在交付版本 `81e56e1` 根目录运行 `sh scripts/integration.sh`，B01 在隔离 Docker 中复跑三项。结果位于 `reports/acceptance-*/api/assignment-evidence.json`。 [验收入口](https://github.com/Hilarious12138/campusclaw-plus/blob/81e56e1f3a6568156f1c23b8dc4811f77a4f5255/scripts/integration.sh) · [B01 用例](https://github.com/Hilarious12138/campusclaw-plus/blob/81e56e1f3a6568156f1c23b8dc4811f77a4f5255/apitest/cases/api/assignments/POST.py)
 
 ### 4.1 并发 · 同轮确认和退回
 
@@ -78,20 +82,24 @@ Codex 对照规约自审，脚本复跑并核对数据库，维护者确认验�
 
 ## 5. 门禁与演示
 
-**门禁** 克隆仓库后执行 `git checkout --detach 7936506`，再运行 `make check`，其中包含 `make check-security`。主干要求 `check` 与 `grade` 通过。PR #12 两项均通过，Linux Docker 验收 **22 通过、0 失败、0 阻塞**。录屏所用本机版本也通过了 22 项 Docker 验收。C07 曾因 Go 可达漏洞退出 1，`596855d` 升级并锁定镜像后复跑通过。最终 Go 可达漏洞和 npm 高危均为 0。 [部署说明](https://github.com/Hilarious12138/campusclaw-plus/blob/793650680738f38aced0a06b9a1f78ac3fc8d8ed/docs/deployment.md) · [红绿记录](https://github.com/Hilarious12138/campusclaw-plus/blob/793650680738f38aced0a06b9a1f78ac3fc8d8ed/reports/gate-red-green.md) · [CI 结果](https://github.com/Hilarious12138/campusclaw-plus/actions/runs/47657166959) · [主干规则](https://github.com/Hilarious12138/campusclaw-plus/rules/26003569)
+**红灯 · 阻断本地发布验收** 在 `c12222c` 运行 `sh scripts/integration.sh`，C07 在 Go 1.27.3 中检出可达漏洞 GO-2026-6859。**21 项通过、1 项失败，退出码 1**。 [原始结果摘要](https://github.com/Hilarious12138/campusclaw-plus/blob/81e56e1f3a6568156f1c23b8dc4811f77a4f5255/reports/gate-red-green.md)
+
+**绿灯 · 同判据复跑** `596855d` 升级并锁定 Go 1.27.4 镜像。再次运行同一验收，C07 通过，**22 项通过、失败与阻塞各 0，退出码 0**。PR #12 的 `check` 和 `grade` 均通过，随后合入主干。 [绿灯记录](https://github.com/Hilarious12138/campusclaw-plus/actions/runs/48117472128) · [主干规则](https://github.com/Hilarious12138/campusclaw-plus/rules/26003569)
+
+**复跑** 克隆仓库后执行 `git checkout --detach 81e56e1`，再运行 `make check`。录屏展示了该命令和 22 项通过的结果。 [部署说明](https://github.com/Hilarious12138/campusclaw-plus/blob/81e56e1f3a6568156f1c23b8dc4811f77a4f5255/docs/deployment.md)
 
 **演示录屏** [2601210321-郭地-演示录屏.mp4（北大网盘）](https://disk.pku.edu.cn/link/AR317F2ED116D44159881FF6AF2886DCB8)
 
 ## 6. 复盘
 
-### 6.1 混合批阅保留教师判断
+### 6.1 单项功能通过后还要走查师生流程
 
-演示中，同一份减法卷的得数题由规则判分，过程题由教师批阅，AI 草稿由教师修改后发布。原卷成绩和多轮订正分别保留，让教师能看出学生第一次卡在哪一步，以及后来怎样改对。今后扩展题型，先界定哪些答案能用明确规则复核，再决定是否自动处理。
+早期 AI 生成的作业、批阅和订正功能能独立运行。验收关注每项功能能否完成，遗漏了师生交接时怎样找到下一步。教师要逐份翻答卷找待批复的题，学生要逐个打开作业确认是否已交。加上角色待办和题目直达后，验收用同一份作业走完整程，核对下一步的入口。 [流程走查](https://github.com/Hilarious12138/campusclaw-plus/blob/81e56e1f3a6568156f1c23b8dc4811f77a4f5255/docs/reviews/2026-12-08-add-teaching-worklists.md)
 
-### 6.2 验收具体到一次师生交接
+### 6.2 引用必须能支撑提示
 
-教师退回后，学生能看到具体改哪里并继续作答。学生重交后，教师能找到待批复的同一题，确认后两轮记录仍可回查。权限用同一份作业和讲义做对照，本班可读、外班返回 404，同时验证外班能读取自己的作业和讲义。后续每次改动待办或错题状态，都沿用这组交接和权限断言。 [浏览器用例](https://github.com/Hilarious12138/campusclaw-plus/blob/793650680738f38aced0a06b9a1f78ac3fc8d8ed/apitest/assignment-browser.mjs)
+早期直接采用检索首条结果，`36 + 18` 一度匹配到方程讲义。改按知识点检索并核对片段后，真实模型引用了《两位数进位加法.txt》。今后逐条核对原文能否支撑提示给出的下一步。 [引用复验](https://github.com/Hilarious12138/campusclaw-plus/blob/81e56e1f3a6568156f1c23b8dc4811f77a4f5255/docs/reviews/2026-12-08-add-teaching-worklists.md)
 
-### 6.3 下一轮检验 AI 能否帮助学生改对
+### 6.3 固定验收版本，保留失败证据
 
-真实模型已验证提示能引用班级讲义。下一轮用难度相近的练习做小范围试用，分别记录使用教师批注、加用 AI 提示时，首次被退回的题在下一轮通过的比例。抽查讲义能否支撑提示、提示有无提前给出答案、无依据时是否如实说明，用这些结果判断应先改检索还是提示词。 [真实模型记录](https://github.com/Hilarious12138/campusclaw-plus/blob/793650680738f38aced0a06b9a1f78ac3fc8d8ed/docs/reviews/2026-12-04-add-correction-hint.md)
+曾在验收运行中修改脚本，造成脚本读取偏移，一次失败结果失去复现依据。之后按固定提交在干净克隆中运行。修复后开启新一轮，保留原失败日志与验收判据，便于核对变化来自哪次修复。 [验收复盘记录](https://github.com/Hilarious12138/campusclaw-plus/blob/81e56e1f3a6568156f1c23b8dc4811f77a4f5255/reports/retrospective.md)
