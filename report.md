@@ -7,7 +7,7 @@
 
 ## 1. 一句话介绍
 
-CampusClaw Plus 面向开展班级数学练习的教师和学生，解决教师难找待批作业与待确认订正、学生难查错因与讲义出处并继续订正的问题。
+CampusClaw Plus 是一套面向开展班级数学练习的教师和学生的教学平台，提供本班讲义检索、作业发布、客观数学题自动批改和多轮错题订正，解决教师需要逐份查找待批答卷和待确认订正、学生收到反馈后难以定位错因和讲义依据的问题。
 
 ## 2. AI 写了什么
 
@@ -15,7 +15,7 @@ CampusClaw Plus 面向开展班级数学练习的教师和学生，解决教师�
 
 - **工程规则** 约定八类规范和开发流程。位置见 [AGENTS.md](https://github.com/Hilarious12138/campusclaw-plus/blob/main/AGENTS.md) 与 [评审规则](https://github.com/Hilarious12138/campusclaw-plus/blob/main/.agents/rules/review.md)。
 - **测试用例** 覆盖重复交卷、越权和多轮订正。位置见 [接口用例](https://github.com/Hilarious12138/campusclaw-plus/tree/793650680738f38aced0a06b9a1f78ac3fc8d8ed/apitest/cases) 与 [浏览器脚本](https://github.com/Hilarious12138/campusclaw-plus/blob/793650680738f38aced0a06b9a1f78ac3fc8d8ed/apitest/assignment-browser.mjs)。
-- **评审记录** 保存核查判据和复验结果。位置见 [reports/](https://github.com/Hilarious12138/campusclaw-plus/tree/main/reports) 的 `review-01.md` 至 `review-04.md`。
+- **评审记录** 保存核查判据和复验结果。位置见 [reports/](https://github.com/Hilarious12138/campusclaw-plus/tree/main/reports) 的 `review-01.md` 至 `review-06.md`。
 - **风险验证** 记录并发、事务和权限的实测。位置见 [reports/](https://github.com/Hilarious12138/campusclaw-plus/tree/main/reports) 的 `risk-*.md`。
 - **性能采样** 记录并发提交和入队 P95。位置见 [bench.md](https://github.com/Hilarious12138/campusclaw-plus/blob/main/reports/bench.md) 与 [grader.mjs](https://github.com/Hilarious12138/campusclaw-plus/blob/793650680738f38aced0a06b9a1f78ac3fc8d8ed/scripts/grader.mjs)。
 - **验证编排** 串联测试、安全扫描与 Docker 验收。入口见 [Makefile](https://github.com/Hilarious12138/campusclaw-plus/blob/793650680738f38aced0a06b9a1f78ac3fc8d8ed/Makefile) 与 [check.yml](https://github.com/Hilarious12138/campusclaw-plus/blob/793650680738f38aced0a06b9a1f78ac3fc8d8ed/.github/workflows/check.yml)。
@@ -23,17 +23,19 @@ CampusClaw Plus 面向开展班级数学练习的教师和学生，解决教师�
 
 ### 七类检查手段与判据
 
-**接口** B01 提交空题列表，须返回 400 和 `INVALID_ARGUMENT`，请求 ID 与响应头一致。\
-**业务** B02 用浏览器走发布、交卷、退回和重交，第二轮须可确认，首轮仍可查。\
-**数据库** B01 让审计写入失败，退回须返回 503，原订正保留，历史新增 0 行。\
-**公共函数** Go 单测校验数学判分，等值分数得满分，数值错误得 0 分，非法数式转人工。\
-**错误处理** B01 模拟模型限流和无效流，两种异常均须返回 503，各只调用一次。\
-**安全** B01 访问同一答卷，学生退回须返回 403，外班教师 404，本班教师可退回。\
-**性能** A01 在 10 秒和 30 秒嵌入延迟下各提交 20 次，两组入队 P95 均须低于 1 秒。
+Codex 对照规约审查源码，维护者确认业务判据，再由自动化测试验证实际行为。下文的 B01 表示接口与数据库测试，B02 表示浏览器流程测试，A01 表示异步任务测试。
+
+- **接口｜没有题目的作业能否被拦下？** B01 提交空题列表，应返回 `400` 和 `INVALID_ARGUMENT`，响应正文与响应头的请求 ID 应一致。
+- **业务｜订正被退回后，学生能否继续完成作业？** B02 在浏览器走完发布、交卷、退回和重交。教师应能确认第二轮订正，学生仍能查看首轮记录。
+- **数据库｜退回操作能否完整回滚？** B01 模拟审计写入失败。接口应返回 `503`，原订正答案保留，退回历史新增 `0` 行。
+- **公共函数｜数学判分能否区分答对、答错和需人工判断？** Go 单测输入三类答案：等值分数应得满分，数值错误应得 0 分，非法算式应转教师批阅。
+- **错误处理｜模型异常时会不会重复调用？** B01 分别模拟上游限流和无效事件流。两种情况均应返回 `503`，每种情况只调用上游 `1` 次。
+- **安全｜谁有权退回一道题的订正？** B01 用三个身份对同一答卷提交退回请求。学生应收到 `403`，外班教师应收到 `404`，本班教师应能成功退回。
+- **性能｜后台处理变慢时，用户多久能拿到回执？** A01 将嵌入延迟分别设为 10 秒和 30 秒，每组提交 20 次。两组入队回执的 P95 均须低于 1 秒。
 
 ## 3. 审核记录
 
-Codex 对照规约自审，脚本复跑并核对数据库，维护者确认业务判据。 [评审规则](https://github.com/Hilarious12138/campusclaw-plus/blob/main/.agents/rules/review.md)
+Codex 对照规约复核源码，维护者走查师生交接，脚本验证运行结果和报告归属。 [评审规则](https://github.com/Hilarious12138/campusclaw-plus/blob/main/.agents/rules/review.md)
 
 ### 3.1 普通 HTTP 保存草稿
 
@@ -54,6 +56,14 @@ Codex 对照规约自审，脚本复跑并核对数据库，维护者确认业�
 
 **手段** B01 核对替身调用，B02 检查引用。 **对象** `correction_hint.go` 与资料授权。  
 **判据** 授权且命中时对话 1 次、嵌入 0 次、上限 200 tokens，越权或无依据时不调用，异常只调用 1 次并返回 503。 **结果** B01 全部达标，B02 显示讲义出处。 [评审 04](https://github.com/Hilarious12138/campusclaw-plus/blob/main/reports/review-04.md)
+
+### 3.5 从学生交卷到教师批复，环节之间衔接是否流畅
+
+**手段与对象** 我按师生角色走查同一份作业。**判据与结果** 交卷后未交条目应消失，教师应能从待办直达题目。B02 验证了两处入口；B01 中两题订正经一题确认、一题退回，待批复题数从 2 降至 1，再降至 0。 [评审 05](https://github.com/Hilarious12138/campusclaw-plus/blob/main/reports/review-05.md)
+
+### 3.6 固定验收脚本版本，确保复跑结果可追溯
+
+**手段与对象** 用脚本比对验收原件与公开摘要。**判据与结果** 提交号、工作树状态、逐项结果及原件哈希均须相符。复核结果为 `717c14c5`、干净工作树、22 项通过，SHA-256 一致。 [评审 06](https://github.com/Hilarious12138/campusclaw-plus/blob/main/reports/review-06.md)
 
 ## 4. 高风险三查
 
@@ -92,14 +102,14 @@ Codex 对照规约自审，脚本复跑并核对数据库，维护者确认业�
 
 ## 6. 复盘
 
-### 6.1 单项功能通过后还要走查师生流程
+### 6.1 单项功能通过验收，功能之间衔接流畅性仍需人工复核
 
-早期 AI 生成的作业、批阅和订正功能能独立运行。验收关注每项功能能否完成，遗漏了师生交接时怎样找到下一步。教师要逐份翻答卷找待批复的题，学生要逐个打开作业确认是否已交。加上角色待办和题目直达后，验收用同一份作业走完整程，核对下一步的入口。 [流程走查](https://github.com/Hilarious12138/campusclaw-plus/blob/main/docs/reviews/2026-12-08-add-teaching-worklists.md)
+AI 能按规约实现功能，也能依据既定标准完成单项验收。早期的作业发布、批阅和订正都能独立运行，但当我分别以教师和学生的身份走完同一份作业时，才发现功能之间的衔接不符合实际操作习惯。教师要逐份打开答卷才能找到待批复的题，学生也要逐份查看作业才能确认哪些还没交。我们据此增加了按角色区分的待办，显示待处理的份数和题数，并提供直达作业或题目的入口。此后验收沿着同一份作业走完整程，每次交接都检查接手的人能否找到任务，以及处理完的事项是否及时移出待办。 [人工复核](https://github.com/Hilarious12138/campusclaw-plus/blob/main/reports/review-05.md)
 
-### 6.2 引用必须能支撑提示
+### 6.2 检索方式不当导致讲义引用错误
 
-早期直接采用检索首条结果，`36 + 18` 一度匹配到方程讲义。改按知识点检索并核对片段后，真实模型引用了《两位数进位加法.txt》。今后逐条核对原文能否支撑提示给出的下一步。 [引用复验](https://github.com/Hilarious12138/campusclaw-plus/blob/main/docs/reviews/2026-12-08-add-teaching-worklists.md)
+测试「计算 36 + 18，只填得数」时，订正提示引用了一份方程讲义。沿引用打开原文，再回查检索结果，发现系统直接用整句题干做关键词检索。题干里没有「进位加法」这个知识点，排在首位的方程片段也未经主题核对就被用作依据。修复后，系统先根据个位相加是否需要进位识别知识点，再用「进位加法」检索，从前五个候选中选取标题或正文含有该知识点的片段。用同一道题复验，引用落到了《两位数进位加法.txt》，原文能够支撑提示中建议检查的进位步骤。 [引用复验](https://github.com/Hilarious12138/campusclaw-plus/blob/main/docs/reviews/2026-12-08-add-teaching-worklists.md)
 
-### 6.3 固定验收版本，保留失败证据
+### 6.3 固定验收脚本版本，确保复跑结果可追溯
 
-曾在验收运行中修改脚本，造成脚本读取偏移，一次失败结果失去复现依据。之后按固定提交在干净克隆中运行。修复后开启新一轮，保留原失败日志与验收判据，便于核对变化来自哪次修复。 [验收复盘记录](https://github.com/Hilarious12138/campusclaw-plus/blob/main/reports/retrospective.md)
+验收按轮次推进。先完整执行一轮，根据报告定位问题并改进脚本，再用新版本运行同一套验收。早期有一次，验收尚未结束，执行中的脚本文件就被修改了。Shell 继续读取改动后的文件时发生位置偏移，导致验收中途报错，当轮结果也无法对应到一份确定的脚本版本。此后，我们把修改留在开发目录，每轮验收都从指定 Git 提交的干净克隆启动。修复形成新提交后，用同一条命令复跑，并分别保留两轮的提交号、退出码和日志，以便查清失败发生在哪个版本、哪次修复让检查通过。 [脚本复核](https://github.com/Hilarious12138/campusclaw-plus/blob/main/reports/review-06.md)

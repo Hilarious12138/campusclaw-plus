@@ -15,6 +15,8 @@ reports/*
 !reports/review-02.md
 !reports/review-03.md
 !reports/review-04.md
+!reports/review-05.md
+!reports/review-06.md
 !reports/retrospective.md
 !reports/security-fix-log.md
 !reports/gate-red-green.md
