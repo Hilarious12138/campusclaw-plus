@@ -1,7 +1,8 @@
 # verification-evidence-publication Specification
 
 ## Purpose
-TBD - created by archiving change 2026-12-09-clarify-report-evidence. Update Purpose after archive.
+
+让项目读者从公开报告定位每项检查的操作、通过判据、实际结果和来源，并能沿记录复核一次门禁失败与修复后的复跑。
 
 ## Requirements
 

@@ -1,3 +1,7 @@
+## Purpose
+
+让项目读者从公开报告定位每项检查的操作、通过判据、实际结果和来源，并能沿记录复核一次门禁失败与修复后的复跑。
+
 ## ADDED Requirements
 
 ### Requirement: R1 Traceable published verification
