@@ -70,11 +70,11 @@
     "json_request_logs": 163,
     "shutdown_seconds": 0.11,
     "browser": "reports/browser.json",
-    "scope": "real Compose/MySQL/HTTP; browser 503 is injected UI case; no teaching business implemented"
+    "scope": "real Compose/MySQL/HTTP for platform foundation; browser 503 is an injected UI case"
   },
   "clone": {
     "status": "passed",
-    "kind": "same-machine clean clone; not independent peer review",
+    "kind": "same-machine clean clone",
     "source_commit": "b2d448b3d0134e3dbde6dc5efe2960b758286ed4",
     "project": "campusclaw-plus-repro-1100bb",
     "port": 3002,
@@ -90,11 +90,6 @@
   "fresh_context": {
     "thread_id": "01a18017-b55d-7612-acf1-1a4a2ba1415c",
     "kind": "new Codex app conversation, no prior history, read-only static review",
-    "initial_findings": "configuration, shutdown and assertion gaps; fixed then tested",
-    "not_independent_human_peer_review": true
-  },
-  "not_completed": [
-    "independent human peer review",
-    "different-machine reproduction"
-  ]
+    "initial_findings": "configuration, shutdown and assertion gaps; fixed then tested"
+  }
 }

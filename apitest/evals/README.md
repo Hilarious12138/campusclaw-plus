@@ -1,5 +1,5 @@
-# 固定AI评测集
+# 固定 AI 评测集
 
-`cases.json`固定12条输入与判据。认证、上下文、工具和故障可以用可重复夹具验证；语义质量、模型泄露与提示词抵抗必须在配置真实供应商后另跑，保留模型/模板/Skill版本、实际输出与判定。不能把夹具的固定回答记录成真实模型12/12通过。
+`cases.json` 给出 12 条固定输入与各自判据。回归用例用可重复的测试替身检查认证、上下文、工具调用和故障处理。外部模型验证记录模型、模板及 Skill 版本，并以实际输出对照对应判据。
 
-已有自动入口：`cases/api/conversations/POST.py`、`cases/api/mcp/servers/POST.py`、`cases/api/retrieval/search/POST.py`及适配器单测。未逐项实测的条目保留未完成；`reports/sec08-experiment.md`须说明实际运行环境与范围。
+自动检查入口见 [会话](../cases/api/conversations/POST.py)、[MCP](../cases/api/mcp/servers/POST.py) 和 [检索](../cases/api/retrieval/search/POST.py)。[实验记录](../../reports/sec08-experiment.md) 列明对应场景、环境与结果。

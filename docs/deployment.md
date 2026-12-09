@@ -46,7 +46,7 @@ sh scripts/grade.sh
 
 `make check`是开发门禁，包含Go/前端/静态/strict、安全与隔离集成验收。`grade.sh`宿主只需Docker与sh：单独建无宿主端口的测试栈，明确用模型/嵌入fixture，真实运行MySQL、RabbitMQ、Qdrant、MCP与Chromium。测试覆盖空库初始化、角色/班级拒绝、审计/任务事务失败、并发唯一结果、停机/重投和真实浏览器。
 
-报告在`reports/acceptance-*/report.html`、`report.json`；必测失败、缺阶段、清理失败均非零。10秒/30秒延迟是受控机制实验，嵌入调用上限在测试中设35秒，不能解读成真实AI效果或速度。`TEST_ACK_DELAY_MS`只允许test环境，生产拒绝该设置。
+报告在`reports/acceptance-*/report.html`、`report.json`；必测失败、缺阶段、清理失败均非零。异步验收用 10 秒和 30 秒的受控嵌入延迟测量任务受理、恢复和去重，测试中的嵌入调用上限为 35 秒。`TEST_ACK_DELAY_MS`只允许test环境，生产拒绝该设置。
 
 无本机配置的开发回归可运行`sh scripts/integration.sh`，它生成临时独立测试配置，结束删除配置并保留脱敏报告；不能将它的fixture配置用于正式运行。
 

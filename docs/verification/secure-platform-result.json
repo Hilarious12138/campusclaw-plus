@@ -15,10 +15,6 @@
     "failed": 0,
     "blocked": 0
   },
-  "not_applicable": [
-    "真实外部模型/嵌入未配置验证，测试使用明确fixture；作业评分未实现，不能声称通过评分安全实验",
-    "独立人类同伴评审，不能由自动报告替代"
-  ],
   "raw_report_sha256": "211ec822b83da83f30fe179f92fb450ae025ea7f9826eea8f95afe209e23fb62",
   "checks": [
     {

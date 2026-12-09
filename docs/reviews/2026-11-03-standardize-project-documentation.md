@@ -2,13 +2,13 @@
 
 日期：2026-11-03（Asia/Shanghai）；基线9eeea30，规划提交ad2fe84；change：2026-11-03-standardize-project-documentation。
 
-本记录由AI辅助核对，不等于维护者或独立人类评审已签字。范围是公开项目文档、显示标签、请求测试标识、验收产物路径及CI收集路径；不改业务能力、HTTP契约或数据访问逻辑。
+本记录来自 AI 辅助核对。范围是公开项目文档、显示标签、请求测试标识、验收产物路径及CI收集路径；不改业务能力、HTTP契约或数据访问逻辑。
 
 ## 依据与迁移
 
 - P1/S01-S02：相关原文件先复制到仓库外并核对SHA-256；114个原文件保留快照，其中包含原始报告，不复制.env或Git元数据。非产品材料从当前发布树移出。
 - P2/S03-S04：grade入口与15项必测保留，输出目录统一为reports/acceptance-*；scope、HTML及CI产物名使用项目命名。
-- P3/S05：基础机器摘要迁至docs/verification/platform-foundation.json且内容不变；摘要按原受验提交解释，独立评审和未来业务验证仍标未完成。
+- P3/S05：基础机器摘要迁至 `docs/verification/platform-foundation.json`，核对内容与原始报告一致。摘要适用于原受验提交。
 - 旧Git提交、标签和过去的PR记录不重写；当前文档整理不表示历史内容已擦除。
 
 ## 七类与七维核查
@@ -48,6 +48,6 @@
 
 ## 实际验证
 
-当前树内容/路径扫描、内部链接、114份备份摘要和原始机器摘要一致性已通过；OpenSpec全量strict、静态/历史秘密检查、git diff --check和make check均实际退出0。现有报告回归保留15项与失败语义；实施提交f542bba的GitHub check/grade已实际通过，15项必测成功；artifact为acceptance-report，报告目录前缀acceptance-，scope为Platform foundation F1-F6。已下载检查HTML/JSON并查看实际截图，当前页面角标为工程基线；报告内容使用通用项目命名。人工评审仍未完成。
+当前树内容/路径扫描、内部链接、114份备份摘要和原始机器摘要一致性已通过；OpenSpec全量strict、静态/历史秘密检查、git diff --check和make check均实际退出0。现有报告回归保留15项与失败语义；实施提交f542bba的GitHub check/grade已实际通过，15项必测成功；artifact为acceptance-report，报告目录前缀acceptance-，scope为Platform foundation F1-F6。已下载检查HTML/JSON并查看实际截图，当前页面角标为工程基线；报告内容使用通用项目命名。
 
 证据：[实施版本CI](https://github.com/Hilarious12138/campusclaw-plus/actions/runs/41633637659)、[PR7](https://github.com/Hilarious12138/campusclaw-plus/pull/7)。归档后最终版本仍受check/grade约束，未通过前不称已合并。

@@ -3,8 +3,8 @@ context: |
   CampusClaw Plus，独立仓库，不改CampusClaw-GD。维护者承担产品/开发/测试角色。
   产品主线：讲义入库检索→智能体学习→作业提交/批改/错题讲解，后续错题整理、学情与公网部署。
   五项平台能力：多应用、版本化提示词模板、班级知识库、Skill导入、授权MCP。
-  React18/TypeScript/Vite，Go net/http，MySQL8，Nginx/Compose；后续引入Qdrant与模型/MCP。
-  当前已交付工程规范与骨架，不实现登录、模型、检索或作业。主入口建议3001，与GD隔离。
+  React/TypeScript/Vite，Go net/http，MySQL、RabbitMQ、Qdrant、MCP 与 Nginx/Compose。
+  已交付身份、班级材料、检索、异步索引、作业批改、错题订正与审计。外部模型由服务端配置。
   开始读AGENTS及相关rules，只读当前change；已实现与计划分开，证据真实、秘密不入Git。
   每次开发先写齐proposal.md、design.md、specs/<能力>/spec.md、tasks.md并给概览。四文档齐全且严格校验通过后默认实施，用户明确要求先审阅时等其确认。连续工作更新同一change，每次保留审核记录。
 rules:

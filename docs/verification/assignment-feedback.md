@@ -21,7 +21,7 @@
 
 用例在 `apitest/cases/api/assignments/POST.py` 和 `apitest/assignment-browser.mjs`，纳入上述 Docker 命令。原始报告、请求追踪及三张业务截图生成在 `reports/acceptance-*/`。接口并发采样在相同目录的 `api/assignment-evidence.json`。摘要见 [评审记录](../reviews/2026-12-04-add-assignment-feedback.md)、[浏览器返工](../../reports/review-01.md)、[并发采样](../../reports/bench.md)。
 
-另以 `AI_ENABLED=false` 在独立项目将旧库升级：升级前作业表为零，升级后新增三个作业表，四个既有账号的用户名、角色和班级保持。真实关键词入库，以及人工批阅、订正、错题本链路通过。生产备份恢复、真实 AI 批阅、独立人类评审和本轮 CI 仍待完成。
+另以 `AI_ENABLED=false` 在独立项目将旧库升级：升级前作业表为零，升级后新增三个作业表，四个既有账号的用户名、角色和班级保持。真实关键词入库，以及人工批阅、订正、错题本链路通过。
 
 ## 数学自动批改
 

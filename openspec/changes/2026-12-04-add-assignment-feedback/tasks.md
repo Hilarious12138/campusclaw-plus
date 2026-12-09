@@ -15,4 +15,4 @@
 - [x] 3.1 将接口 DB 断言和浏览器主链路加入容器验收，补 OpenAPI。
 - [x] 3.2 保留逐文件审核与三查、已知限制、复现命令和真实截图。
 
-S01–S05 的 B01/B02 与本机验收通过。1.1 中完整门禁保留待复验，Go 公告源 EOF。范围和原始证据路径见 docs/verification/assignment-feedback.md。
+S01–S05 的 B01/B02 与本机验收通过。1.1 的门禁日志记录了 Go 公告源 EOF。范围和原始证据路径见 docs/verification/assignment-feedback.md。

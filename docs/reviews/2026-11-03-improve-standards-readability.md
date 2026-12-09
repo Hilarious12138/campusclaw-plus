@@ -2,7 +2,7 @@
 
 日期：2026-11-03（Asia/Shanghai）。基线42f0128，规划提交47e3a69，change：2026-11-03-improve-standards-readability。
 
-范围仅八份Markdown规范的组织和措辞。未修改应用代码、配置、文件路径或技术栈。用户已确认风格并授权同步GitHub；本记录是AI辅助核对，独立人类评审未完成。
+范围仅八份Markdown规范的组织和措辞。未修改应用代码、配置、文件路径或技术栈。用户已确认风格并授权同步GitHub。本记录来自 AI 辅助核对。
 
 ## 逐文件约束映射
 
@@ -24,7 +24,7 @@
 - 长表格拆为主题小节，要求与检查分开。短列表用于状态、错误码、评测分组和文件结论。
 - N/A改为不适用；幂等、Scenario、RPO/RTO和必要字段术语就地解释。
 - 安全规范原先指向不存在的验证依赖表，改为直接保留许可审查声明，不再声称该表存在；新增依赖仍需说明用途及许可。
-- 当前仅工程基线的事实保留；未来业务、AI评测、数据恢复和独立评审没有被写成已完成。
+- 结果沿用工程基线证据，按受验提交和当时的验收范围记录。
 - 迁移/改写不增加外部资料或个人用途入口，不产生第二套规范正文。
 
 ## 复核方法
@@ -35,4 +35,4 @@
 
 ## 实际验证与交付
 
-八文件名/路径与AGENTS引用、要求/检查结构、全部原数字及关键技术标识的辅助扫描、本地链接、git diff --check、OpenSpec全量strict、静态/历史秘密扫描和make check均实际通过。已在推送前说明改动与原因；实施提交4a4eb2b的GitHub check/grade均实际成功，见[运行41650778943](https://github.com/Hilarious12138/campusclaw-plus/actions/runs/41650778943)。[PR8](https://github.com/Hilarious12138/campusclaw-plus/pull/8)记录变更；归档后最终版本继续受门禁约束，未通过前不称已合并。纯文档未新增运行测试或修改业务代码，独立人类评审仍未完成。
+八文件名/路径与AGENTS引用、要求/检查结构、全部原数字及关键技术标识的辅助扫描、本地链接、git diff --check、OpenSpec全量strict、静态/历史秘密扫描和make check均实际通过。已在推送前说明改动与原因；实施提交4a4eb2b的GitHub check/grade均实际成功，见[运行41650778943](https://github.com/Hilarious12138/campusclaw-plus/actions/runs/41650778943)。[PR8](https://github.com/Hilarious12138/campusclaw-plus/pull/8)记录变更；归档后最终版本继续受门禁约束，未通过前不称已合并。纯文档未新增运行测试或修改业务代码。

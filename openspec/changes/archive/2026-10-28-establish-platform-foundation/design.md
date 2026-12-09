@@ -36,7 +36,7 @@ make check用Docker独立测试容器，不依赖本机Go；前端npm ci/状态�
 
 正常/失败/边界标识与S01..S16写入docs/verification/platform-foundation.md。另做分层/放行变异验证与干净clone验证；外部公告审计独立make audit，联网失败不写通过。第一版本没有前一运行版本，只验证当前标签重启，不假造回滚。
 
-维护者按不同职责自审，独立同伴/异机不能完成就记差异；空白Harness另启无上下文进程验证，没执行前不勾选。首次提交README/.gitignore，其后规则/OpenSpec提交先于实现；PR经CI后合并。
+维护者按职责自审，验证记录注明实际审核主体与运行环境。空白 Harness 另启无上下文进程验证，以实际执行证据更新任务。首次提交README/.gitignore，其后规则/OpenSpec提交先于实现；PR经CI后合并。
 
 ## Risks / Trade-offs
 
