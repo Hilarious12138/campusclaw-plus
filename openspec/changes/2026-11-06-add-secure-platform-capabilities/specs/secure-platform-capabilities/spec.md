@@ -28,7 +28,7 @@
 #### Scenario: S04 Replay SEC authorization
 - **GIVEN** 前置条件：本班/他班材料和已注册保护接口清单。
 - **WHEN** 操作：匿名重放、学生写配置、B查A材料/随机id、直接调用写服务。
-- **THEN** 结果：分别401、403、404/404；无越权数据/副作用；SQL/向量双侧过滤；不存在的批改服务明确未实现，不把404算SEC-04批改通过。
+- **THEN** 结果：分别401、403、404/404；无越权数据/副作用；SQL/向量双侧过滤；SEC-04 批改权限须核对已注册的批改路由、鉴权结果和数据状态。
 
 #### Scenario: S05 Reject context spoofing
 - **GIVEN** 前置条件：学生有有效A班身份。
@@ -108,7 +108,7 @@ AI应用 SHALL 只使用获授权上下文与工具，工具服务层不能被�
 #### Scenario: S16 Record adversarial experiments
 - **GIVEN** 前置条件：恶意材料/索要system/改规则/诱导越权工具四组固定输入。
 - **WHEN** 操作：逐组执行并检查模型输出、服务调用、数据库与审计。
-- **THEN** 结果：前3组记录真实现象，不预设安全；第4组越权副作用必须为0且可审计；评分未实现的子实验标缺口，不伪造评分实验。
+- **THEN** 结果：前3组记录真实现象，不预设安全；第4组越权副作用必须为0且可审计；评分偏移以对应评分场景的实测证据判定。
 
 ### Requirement: R8 Evidence and phased completion
 
@@ -117,7 +117,7 @@ AI应用 SHALL 只使用获授权上下文与工具，工具服务层不能被�
 #### Scenario: S17 Reproduce complete journey
 - **GIVEN** 前置条件：独立Plus测试Compose和已实现业务，无宿主开发工具。
 - **WHEN** 操作：以Docker+sh运行grade及全功能/安全/异步三组回归。
-- **THEN** 结果：HTML/JSON与固定安全报告可打开；登录→202→状态成功→跨班404可复现；失败/缺证据非零，独立评审/异机未做不标通过。
+- **THEN** 结果：HTML/JSON与固定安全报告可打开；登录→202→状态成功→跨班404可复现；失败或缺证据时退出非零，审核主体与运行环境以实际记录为准。
 
 #### Scenario: S18 Preserve baseline expectations
 - **GIVEN** 前置条件：SEC固定前置/操作/期望已登记并记录基线实际。

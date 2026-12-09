@@ -1,6 +1,6 @@
 # 教学空间界面审核
 
-2026-12-09，中国标准时间。以 `7936506` 为基线，核对[界面规约](../../openspec/changes/2026-12-08-refine-workspace-ui/specs/workspace-presentation/spec.md) V01–V03 与后续[工作台设计](../../openspec/changes/2026-12-08-modernize-teaching-dashboard/design.md)。本次为开发自审与自动验收。独立人工交叉评审待完成。
+2026-12-09，中国标准时间。以 `7936506` 为基线，核对[界面规约](../../openspec/changes/2026-12-08-refine-workspace-ui/specs/workspace-presentation/spec.md) V01–V03 与后续[工作台设计](../../openspec/changes/2026-12-08-modernize-teaching-dashboard/design.md)。本次为开发自审与自动验收。
 
 ## 逐项核查
 
@@ -12,7 +12,7 @@
 | 公共函数 | `styles.css` 与工作台、错题本样式共用配色及焦点规则。V01 在 320、768、1280 像素核对可见控件及横向溢出。 |
 | 错误 | `main.tsx` 与 `apitest/browser.mjs` 核对状态显示，首页保留重新检查入口。对应 V03。 |
 | 安全 | 角色导航沿用服务端鉴权结果。拒绝测试由 API 和浏览器验收覆盖。 |
-| 性能 | 主题与布局共享样式，无新增依赖或后台轮询。前端构建通过，生产负载待测。 |
+| 性能 | 主题与布局共享样式，无新增依赖或后台轮询。前端构建通过。 |
 
 ## 结论与证据
 

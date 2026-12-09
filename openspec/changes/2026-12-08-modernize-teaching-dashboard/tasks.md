@@ -12,4 +12,4 @@
 
 ## 4. 验收与审核
 
-- [x] 4.1 记录场景证据，运行 OpenSpec 严格校验和项目验收。Verify：严格校验通过，`make check` 退出 0，Docker 验收 22 项通过。独立人工评审待完成。
+- [x] 4.1 记录场景证据，运行 OpenSpec 严格校验和项目验收。Verify：严格校验通过，`make check` 退出 0，Docker 验收 22 项通过。

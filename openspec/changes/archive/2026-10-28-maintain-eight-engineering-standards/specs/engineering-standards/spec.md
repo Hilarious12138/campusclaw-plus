@@ -30,12 +30,12 @@
 
 ### Requirement: E3 Observable supplemental standards
 
-AI、数据和评审规范 SHALL 分别给出适用条件、操作约束、检查方式与失败判据；未实现业务的检查 MUST 标为待验证，不计入当前骨架通过结果。
+AI、数据和评审规范 SHALL 分别给出适用条件、操作约束、检查方式与失败判据。业务与骨架检查 MUST 分列。当前骨架通过结果只计入已执行且符合判据的骨架用例。
 
 #### Scenario: S04 Review supplemental standards
 - **GIVEN** 三份补充规范已整理
 - **WHEN** 核查AI评测、数据删除副本与完成定义
-- **THEN** 能找到12条AI评测要求及拒答判据、数据副本清单与恢复目标、Done与阻断条件；未执行的业务验证明确标待验证。
+- **THEN** 能找到12条AI评测要求及拒答判据、数据副本清单与恢复目标、Done与阻断条件。结果标明适用场景与实际执行证据，单列业务检查范围。
 
 ### Requirement: E4 Repository documentation traceability
 

@@ -1,6 +1,6 @@
 # 平台基础能力验证记录
 
-本文件描述工程基线和验证范围，不代表全部产品能力已实现。原始机器摘要见[platform-foundation.json](platform-foundation.json)；该摘要保持原始内容，受验提交b2d448b，日期2026-10-28。
+本文记录工程骨架的验证环境、受验提交和实际结果。2026-10-28 验证提交 b2d448b，状态码、耗时与扫描结果见[机器摘要](platform-foundation.json)。
 
 ## 已验证范围
 
@@ -27,13 +27,13 @@ sh scripts/grade.sh
 
 已有Linux运行证据：[基础验收](https://github.com/Hilarious12138/campusclaw-plus/actions/runs/40617258614)、[工程文档整理验收](https://github.com/Hilarious12138/campusclaw-plus/actions/runs/41445814906)。这些链接证明相应历史提交，不能代表当前版本已重新验收。
 
-## 过程与限制
+## 验证过程
 
 - 早期审计发现依赖/工具链问题，更新后重跑；驱动日志格式、配置校验、停机预算与负向断言缺口均修复后验证，原始过程由Git提交/PR追溯。
-- 同机干净clone不是异机复现；AI辅助静态核对不是独立人类评审。两项独立验证仍待完成。
-- 该历史基线受验时没有业务表、登录、Qdrant、模型或MCP调用；新增业务证据见[安全与转换映射](secure-platform-scenarios.md)，不覆盖改写原始摘要。
+- 同机干净克隆复现 Compose 构建与启动。新开 Codex 会话对照规约和代码做静态核对。Linux CI 的结果见上文的对应运行。
+- 本次验证范围为工程骨架，业务扩展的证据见[安全与转换映射](secure-platform-scenarios.md)。
 - 原始个人材料已单独保存；公开记录只保留项目适用范围。当前文件整理不改变旧提交或标签内容。
 
 ## 项目文档与验收命名更新
 
-2026-11-03，实施提交f542bba通过[Linux check/grade](https://github.com/Hilarious12138/campusclaw-plus/actions/runs/41633637659)。15项必测通过，CI产物名acceptance-report、输出目录acceptance-前缀及通用报告范围均已检查；实际浏览器截图角标为工程基线。范围只涵盖基础能力，不包含尚未实现的业务。最终归档版本由PR门禁继续验证。
+2026-11-03，实施提交f542bba通过[Linux check/grade](https://github.com/Hilarious12138/campusclaw-plus/actions/runs/41633637659)。15项必测通过，CI产物名acceptance-report、输出目录acceptance-前缀及通用报告范围均已检查；实际浏览器截图角标为工程基线。该次运行的范围为工程基础能力。

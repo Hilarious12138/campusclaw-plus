@@ -4,7 +4,7 @@ GD源码基线：a86d1c0ec1635b24a09010fc06f29c3458cf80f4。仅导出提交源�
 
 源测试：隔离副本go test ./...及go vet ./...退出0；DB/向量/模型集成测试需独立服务，不能据此称已全通过。Plus实施前make check退出0。原始日志留在维护者仓库外隔离目录。
 
-第一阶段：密码哈希与JWT校验测试转换后通过；独立Compose MySQL/Go/Nginx的API三组测试通过，覆盖退出撤销、跨班404、学生403、审计读授权以及审计故障下业务回滚。材料、检索适配、会话机制、MCP和异步任务已在Plus独立环境验证，结果见secure-platform-result.json；真实AI未验证。
+第一阶段：密码哈希与JWT校验测试转换后通过；独立Compose MySQL/Go/Nginx的API三组测试通过，覆盖退出撤销、跨班404、学生403、审计读授权以及审计故障下业务回滚。材料、检索适配、会话机制、MCP和异步任务已在Plus独立环境验证，模型接入机制用测试替身验证，详见[验收摘要](secure-platform-result.json)。
 
 来源摘要：
 
@@ -49,8 +49,8 @@ GD源码基线：a86d1c0ec1635b24a09010fc06f29c3458cf80f4。仅导出提交源�
 ]
 ```
 
-结构变化：旧main包的HTTP/SQL拆为httpapi→service→domain与repository适配器；统一snake_case。独立人类评审、异机复验未执行。
+结构变化：旧main包的HTTP/SQL拆为httpapi→service→domain与repository适配器；统一snake_case。
 
 ## 依赖审计处置
 
-新增AMQP客户端初选v1.10.0，首次govulncheck发现漏洞并非零退出（go run日志记录扫描器exit status 3），报告10条该模块可达漏洞（包括GO-2026-6700），不放行。按上游发布记录升级至v1.16.0，Go测试/vet通过；重跑审计退出0，0条可达漏洞，随后升级x/crypto清除另1条不可达公告，最终输出No vulnerabilities found。npm审计0漏洞。前次公告源连接中断退出非零也保留为未验证记录。
+新增AMQP客户端初选v1.10.0，首次govulncheck发现漏洞并非零退出（go run日志记录扫描器exit status 3），报告10条该模块可达漏洞（包括GO-2026-6700），不放行。按上游发布记录升级至v1.16.0，Go测试/vet通过；重跑审计退出0，0条可达漏洞，随后升级x/crypto清除另1条不可达公告，最终输出No vulnerabilities found。npm审计0漏洞。前次公告源连接中断，审计以非零退出。

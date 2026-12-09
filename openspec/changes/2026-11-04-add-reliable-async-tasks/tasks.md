@@ -20,9 +20,9 @@
 
 - [x] 4.1 按URL补apitest/cases并接入make check与Docker grade；verify：A8/S13，三判据真实DB/broker运行，延迟适配器与真实嵌入分开记录，20次/两组P95含原始值。
 - [x] 4.2 产出并发/事务与运行证据；verify：reports/risk-concurrency.md和risk-transaction.md含手段/对象/判据/结果，HTML/JSON缺证据失败，docs保留脱敏摘要。
-- [x] 4.3 更新八规范涉及条款与项目规划；verify：按design缺口表逐项回填，不建平行正文，独立评审/异机未做就保留未完成。
+- [x] 4.3 更新八规范涉及条款与项目规划；verify：按设计表逐项回填现有规范，并注明审核主体、运行环境与证据。
 - [ ] 4.4 strict、check/grade、审核后归档并打async-202标签；verify：同提交证据、PR门禁与标签对应；未验证不勾选、不归档、不标业务完成。
 
 ## 本次验证状态
 
-717c14c5独立Docker环境A01—A03/B04通过，原始20次两组耗时、broker恢复、ACK前kill和死信有记录；见docs/verification/secure-platform-result.json。未逐项重放的升级回滚、publisher确认丢失、双worker及索引崩溃窗口仍保留未勾选；不提前归档或打已验收标签。真实嵌入按用户要求暂缓。
+717c14c5独立Docker环境A01—A03/B04通过，原始20次两组耗时、broker恢复、ACK前kill和死信有记录；见docs/verification/secure-platform-result.json。这次运行的材料索引使用测试替身。

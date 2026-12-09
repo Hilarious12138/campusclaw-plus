@@ -60,7 +60,7 @@ API健康保留DB必需依赖；broker断开单独标degraded，DB可用且未�
 
 ## 验收与取舍
 
-三条核心判据见spec A1/A3/A4。20次提交测P95，测试执行延迟分别10秒/30秒；文件上传完成后的接收阶段P95<1秒且<执行延迟10%，总上传耗时另记。没有旧同步系统，使用明确标识的延迟适配器做可重复机制验收；真实嵌入另测，不伪称旧链路提速。
+三条核心判据见spec A1/A3/A4。20次提交测P95，测试执行延迟分别10秒/30秒；文件上传完成后的接收阶段P95<1秒且<执行延迟10%，总上传耗时另记。使用明确标识的延迟适配器做可重复机制验收。延迟适配器的数据只用于衡量任务接收耗时与执行延迟之间的关系，供应商嵌入结果按各自的运行环境登记。
 
 真实RabbitMQ/MySQL容器验证stop/start、broker重启、ACK前kill、两worker并发、DB回滚、outbox确认丢失、过期租约fence；单测使用注入时钟/适配器。脚本按URL放apitest/cases，make check纳入容器回归，一键Docker grade生成HTML/JSON和截图，覆盖不可执行即失败。原始报告reports/，脱敏摘要docs/verification；并发与事务报告分别输出reports/risk-concurrency.md、reports/risk-transaction.md。完成后按已验收提交打async-202标签；现在不生成假报告或标签。
 

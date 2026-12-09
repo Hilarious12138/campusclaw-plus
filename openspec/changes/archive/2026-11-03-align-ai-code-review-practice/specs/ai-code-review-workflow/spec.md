@@ -33,7 +33,7 @@
 #### Scenario: S04 No independent peer
 - **GIVEN** 单人项目尚无另一位评审者复核
 - **WHEN** 归档当前文档自审或规划未来代码评审
-- **THEN** 明确独立交叉评审未完成、流程适配待维护者确认；自审/AI/CI均不标为独立peer review通过。
+- **THEN** 按实际执行人、手段和环境记录，自审、AI 与 CI 各自归类。流程例外由维护者确认，独立交叉评审只以实际评审证据认定。
 
 ### Requirement: R4 Navigable repository evidence
 

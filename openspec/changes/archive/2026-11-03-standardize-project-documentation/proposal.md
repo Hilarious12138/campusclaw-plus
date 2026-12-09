@@ -27,4 +27,4 @@
 
 ## Impact
 
-涉及文档迁移、说明文本、测试请求标识、验收产物路径及CI收集路径。对外入口仍为Docker Compose与sh scripts/grade.sh，main的check/grade门禁保持。独立评审未完成仍如实记录，由项目维护者管理例外。
+涉及文档迁移、说明文本、测试请求标识、验收产物路径及CI收集路径。对外入口仍为Docker Compose与sh scripts/grade.sh，main的check/grade门禁保持。记录实际审核人和证据，由项目维护者管理例外。

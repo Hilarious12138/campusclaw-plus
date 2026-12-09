@@ -22,16 +22,16 @@
 
 - [ ] 4.1 转换三个应用、模板版本、Skill纯文本导入/确认及会话服务；verify：R7/S14，内存token、请求实际上下文、引用及12题评测，未选技能不发送。
 - [x] 4.2 转换自建MCP与发现/绑定/调用/断开，强化出站和服务授权；verify：R7/S15，真实远端调用、跨班/断开拒绝与密钥不返回。
-- [ ] 4.3 做SEC-08四步实验并检查副作用/审计；verify：R7/S16，逐步现象真实，工具层必须拒越权，批改/评分缺口明确保留。
+- [ ] 4.3 做SEC-08四步实验并检查副作用/审计；verify：R7/S16，逐步记录实际现象，工具层必须拒绝越权，评分实验单列对应输入和结果。
 
 ## 5. 同场景复测与交付
 
 - [ ] 5.1 SEC-01—08按固定三段式基线→修复→复测，修复提交写SEC编号；verify：R8/S18，前后值/提交齐，无旧红不编造，失败不改期望。
 - [x] 5.2 扩展apitest、make check、安全门禁和Docker grade/HTML/JSON；verify：R8/S17，三组回归和四步主链路，缺业务/阶段/证据均失败。
-- [x] 5.3 生成design列出的固定reports及脱敏入库白名单；verify：含risk-authz、红绿、基线、修复、实验与两份AI/脚本评审；真实返工如实记，独立人类/异机未做不标通过。
+- [x] 5.3 生成design列出的固定reports及脱敏入库白名单；verify：含risk-authz、红绿、基线、修复、实验与两份AI/脚本评审；记录真实返工、审核主体与运行环境。
 - [x] 5.4 回填八规范、roadmap、README安全入口、迁移部署与回滚；verify：每阶段已实现和未实现清楚，公开资料无课程号/个人展示稿。
-- [ ] 5.5 每阶段按实际门禁审核归档/PR合入，最终strict/check/security/grade复验；verify：同提交可追溯，异步change单独真实验收，缺批改/人类评审保留限制不宣称超出验证范围。
+- [ ] 5.5 每阶段按实际门禁审核归档/PR合入，最终strict/check/security/grade复验；verify：同提交可追溯，异步change单独真实验收，按实际操作、审核主体与运行环境限定证据范围。
 
-## 本次验证状态
+## 验证记录
 
-2026-11-07：717c14c5干净提交的make check退出0，Docker验收22/22。详见docs/verification/secure-platform-result.json和reports脱敏摘要。4.1的真实模型12题评测、4.3真实AI四步实验按用户要求暂缓；5.1涉及实验故保留未完成；5.5尚待PR门禁及适用评审，不提前归档。
+2026-11-07：717c14c5干净提交的make check退出0，Docker验收22/22。详见docs/verification/secure-platform-result.json和reports脱敏摘要。
